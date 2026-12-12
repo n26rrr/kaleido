@@ -58,6 +58,10 @@ class Player {
   /** What the engine was last told to play: the song itself, or its music video. */
   private loadedId = '';
   private loadSeq = 0;
+  /** Real lengths as YouTube reports them; search results come without. */
+  private lengths = new Map<string, number>();
+  /** Where the music itself is, also while an ad plays. */
+  private place = 0;
   private loaded: Track | null = null;
   private starting = false;
   /** The engine page was reloaded, so it no longer has our song. */
@@ -99,9 +103,12 @@ class Player {
         return;
       }
       this.ad = null;
-      if (s.t !== undefined) { this.time = s.t; this.stamp = performance.now(); }
+      if (s.t !== undefined) { this.time = this.place = s.t; this.stamp = performance.now(); }
       if (s.t) this.failures = 0;
-      if (s.d) this.duration = s.d;
+      if (s.d) {
+        this.duration = s.d;
+        this.lengths.set(this.loadedId, s.d);
+      }
       if (s.playing !== undefined && s.playing !== this.playing) { this.playing = s.playing; this.report(); }
       this.buffering = !!s.buffering;
     });
@@ -235,9 +242,10 @@ class Player {
     this.resumeWithNext = false;
     this.lost = false;
     this.starting = true;
-    this.time = at;
+    this.time = this.place = at;
     this.stamp = performance.now();
-    if (target.duration) this.duration = target.duration;
+    const length = this.lengths.get(target.videoId) ?? target.duration;
+    if (length) this.duration = length;
     try {
       await call('play', { videoId: target.videoId, t: at });
       if (!this.playing) await call('pause'); // paused while it was loading
@@ -292,7 +300,7 @@ class Player {
 
   private switchTo(target: Track) {
     ++this.loadSeq;
-    const at = this.ad ? 0 : carryOver(this.position(), this.duration, target.duration);
+    const at = carryOver(this.ad ? this.place : this.position(), this.lengths.get(this.loadedId), this.lengths.get(target.videoId) ?? target.duration);
     return this.start(target, at);
   }
 

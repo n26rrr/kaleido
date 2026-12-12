@@ -138,9 +138,12 @@ describe('finding the music video', () => {
     const live = track('l', 'Creep (Live)', 'Radiohead', { duration: 250 });
     expect(pickVideo(live, [v('omv', 'Creep', 'Radiohead', 239, true), v('lv', 'Creep (Live)', 'Radiohead', 251, true)])?.videoId).toBe('lv');
   });
-  it('keeps the place only when both versions are as long', () => {
+  it('keeps the place whatever the lengths, without running past the end', () => {
     expect(carryOver(60, 239, 237)).toBe(60);
-    expect(carryOver(60, 239, 300)).toBe(0);
-    expect(carryOver(60, undefined, 300)).toBe(0);
+    expect(carryOver(60, 239, 300)).toBe(60);
+    expect(carryOver(60, 244, undefined)).toBe(60);
+    // Near the end of a longer video: near the end of the song, not past it.
+    expect(carryOver(290, 300, 200)).toBeCloseTo(193.3, 1);
+    expect(carryOver(290, undefined, 200)).toBe(0);
   });
 });

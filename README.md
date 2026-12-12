@@ -62,11 +62,13 @@ Bright paper, neon grid, true black, northern lights, warm record sleeves or gre
 
 1. Download **`Kaleido_x.y.z_x64-setup.exe`** from the [latest release](https://github.com/n26rrr/kaleido/releases/latest).
 2. Run it. It installs just for you, so it doesn't need admin rights, and it adds Start menu and desktop shortcuts.
-3. Windows SmartScreen may say it "protected your PC", because the installer isn't code-signed. Choose **More info → Run anyway**.
+3. Windows SmartScreen may say it "protected your PC", because the installer isn't code-signed yet ([code signing policy](CODE_SIGNING.md)). Choose **More info → Run anyway**.
 
 After that, Kaleido keeps itself up to date: when a new release is out, an update card appears in the sidebar.
 
 You can use Kaleido without signing in. Sign in with your Google account (sidebar → **Sign in**) for your own mixes, library and playlists. With YouTube Music Premium there are no ads.
+
+To uninstall, go to **Windows Settings → Apps → Installed apps**.
 
 ## Keyboard
 
@@ -116,11 +118,14 @@ npm install
 ```
 
 ```powershell
-npm run tauri dev     # Vite with hot reload on port 1420 + the Rust app
+npm run beta          # Vite with hot reload on port 1420 + the Rust app
+npm run beta:build    # an optimised test build
 npm test              # parser, lyrics and queue tests (vitest)
 npm run check         # svelte-check / TypeScript
 npm run tauri build   # standalone exe and NSIS installer
 ```
+
+Test builds have a purple icon and keep their own sign-in and settings, so they can sit next to the released Kaleido.
 
 If the build fails with `LNK1104` (the path is too long), point Cargo at a short folder: `$env:CARGO_TARGET_DIR = "$env:USERPROFILE\.kaleido-target"`.
 
@@ -153,6 +158,13 @@ Pick a theme and accent colour in **Settings → Appearance**. To go further, op
 - **A media key does nothing.** Another app may have claimed it.
 - **Google says "This browser or app may not be secure".** Try again after a moment.
 - **Reset everything.** Delete `%LOCALAPPDATA%\app.kaleido.desktop` (your sign-in) and `%APPDATA%\app.kaleido.desktop` (user.css and window state).
+
+## License and policies
+
+Kaleido is open source under the [MIT License](LICENSE). It covers Kaleido itself, not the album artwork in the screenshots.
+
+- [Code signing policy](CODE_SIGNING.md)
+- [Privacy policy](PRIVACY.md): no tracking, no servers of its own
 
 ---
 

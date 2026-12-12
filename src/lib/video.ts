@@ -43,8 +43,11 @@ export function pickVideo(song: Track, candidates: Track[]): Track | null {
   return scored[0]?.c ?? null;
 }
 
-/** Where to start the other version: the same moment, if they're about as long as each other. */
+/**
+ * Where to start the other version: the same moment, whatever their lengths. Past the
+ * end of a shorter one, the same way through instead, so it doesn't end right away.
+ */
 export function carryOver(position: number, from: number | undefined, to: number | undefined): number {
-  if (!from || !to || Math.abs(from - to) > 6) return 0;
-  return position;
+  if (!to || position < to - 10) return position;
+  return from ? Math.min(1, position / from) * to : 0;
 }

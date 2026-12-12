@@ -3,8 +3,10 @@
 #     (part of Windows), once as it is and once with a bigger mark for the small sizes.
 #  2. Scales it down with System.Drawing and packs the .ico.
 # To use your own artwork instead: `cargo tauri icon path\to\1024x1024.png`
+# -Beta makes the purple icons for test builds, in src-tauri/icons/beta.
 param(
-    [string]$OutDir = (Join-Path $PSScriptRoot '..\src-tauri\icons'),
+    [switch]$Beta,
+    [string]$OutDir = (Join-Path $PSScriptRoot $(if ($Beta) { '..\src-tauri\icons\beta' } else { '..\src-tauri\icons' })),
     [string]$Source = (Join-Path $PSScriptRoot 'icon.html')
 )
 
@@ -28,8 +30,8 @@ if (-not (Test-Path $master)) { throw 'Edge did not produce a screenshot' }
 return [System.Drawing.Image]::FromFile($master)
 }
 
-$large = Get-Master 'icon' ''
-$small = Get-Master 'icon-small' '#small'
+$large = Get-Master 'icon' $(if ($Beta) { '#beta' } else { '' })
+$small = Get-Master 'icon-small' $(if ($Beta) { '#small-beta' } else { '#small' })
 
 function Get-PngBytes([int]$size) {
     $bmp = New-Object System.Drawing.Bitmap $size, $size, ([System.Drawing.Imaging.PixelFormat]::Format32bppArgb)

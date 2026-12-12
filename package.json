@@ -1,7 +1,8 @@
 {
   "name": "kaleido",
   "private": true,
-  "version": "0.5.1",
+  "license": "MIT",
+  "version": "0.5.2",
   "codename": "Graduation",
   "type": "module",
   "scripts": {
@@ -9,7 +10,9 @@
     "build": "vite build",
     "check": "svelte-check --tsconfig ./tsconfig.json",
     "test": "vitest run",
-    "tauri": "tauri"
+    "tauri": "tauri",
+    "beta": "tauri dev --config src-tauri/tauri.beta.conf.json",
+    "beta:build": "tauri build --no-bundle --config src-tauri/tauri.beta.conf.json"
   },
   "devDependencies": {
     "@sveltejs/vite-plugin-svelte": "^7.3.3",
