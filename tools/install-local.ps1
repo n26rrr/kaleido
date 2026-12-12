@@ -17,7 +17,7 @@ if (Test-Path $lnk) {
     $s.TargetPath = $exe
     $s.WorkingDirectory = Split-Path $exe
     $s.IconLocation = "$exe,0"
-    $s.Description = 'Kaleido: music in full colour'
+    $s.Description = 'A fast, good-looking YouTube Music player for Windows'
     $s.Save()
     "Created desktop shortcut: $lnk"
 }

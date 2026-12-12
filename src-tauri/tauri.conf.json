@@ -26,8 +26,8 @@
     "active": true,
     "targets": ["nsis"],
     "createUpdaterArtifacts": true,
-    "shortDescription": "Kaleido: music in full colour",
-    "longDescription": "A colourful desktop music player for your YouTube Music account.",
+    "shortDescription": "A fast, good-looking YouTube Music player for Windows",
+    "longDescription": "A fast, good-looking desktop music player for your YouTube Music account.",
     "publisher": "Kaleido",
     "icon": [
       "icons/32x32.png",
