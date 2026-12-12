@@ -53,7 +53,7 @@ pub fn open_place(app: AppHandle, place: String) -> Result<(), String> {
     const REPO: &str = "https://github.com/n26rrr/kaleido";
     let target = match place.as_str() {
         "github" => REPO.to_string(),
-        "changelog" => format!("{REPO}/blob/main/CHANGELOG.md"),
+        "changelog" => format!("{REPO}/releases/tag/v{}", env!("CARGO_PKG_VERSION")),
         "issues" => format!("{REPO}/issues"),
         "google-account" => "https://myaccount.google.com/".to_string(),
         "user-css" => {

@@ -20,8 +20,10 @@ pub const BROWSER_ARGS: &str =
 #[cfg(windows)]
 mod imp {
     use std::collections::HashMap;
-    use std::sync::Mutex;
-    use std::time::{Duration, Instant};
+    use std::sync::atomic::{AtomicBool, Ordering};
+    use std::sync::{Arc, Mutex};
+    use std::thread::JoinHandle;
+    use std::time::Duration;
 
     use windows::core::{Interface, HSTRING, PCWSTR};
     use windows::Foundation::{TypedEventHandler, Uri};
@@ -49,11 +51,18 @@ mod imp {
     pub struct State {
         smtc: Mutex<Option<SystemMediaTransportControls>>,
         last_thumb: Mutex<String>,
-        last_brand: Mutex<Option<Instant>>,
+        playing: Arc<AtomicBool>,
+        audio_watcher: JoinHandle<()>,
     }
 
     pub fn init(app: &AppHandle) -> bool {
-        let state = State { smtc: Mutex::new(None), last_thumb: Mutex::new(String::new()), last_brand: Mutex::new(None) };
+        let playing = Arc::new(AtomicBool::new(false));
+        let state = State {
+            smtc: Mutex::new(None),
+            last_thumb: Mutex::new(String::new()),
+            audio_watcher: watch_audio_sessions(app.clone(), playing.clone()),
+            playing,
+        };
         let ok = match create(app) {
             Ok(smtc) => {
                 *state.smtc.lock().unwrap() = Some(smtc);
@@ -105,6 +114,8 @@ mod imp {
 
     pub fn update(app: &AppHandle, track: &Track) {
         let Some(state) = app.try_state::<State>() else { return };
+        state.playing.store(track.playing, Ordering::Relaxed);
+        state.audio_watcher.thread().unpark();
         let guard = state.smtc.lock().unwrap();
         let Some(smtc) = guard.as_ref() else { return };
         let result = (|| -> windows::core::Result<()> {
@@ -129,20 +140,6 @@ mod imp {
         })();
         if let Err(e) = result {
             crate::diag::log(app, "rust", &format!("media controls update failed: {e}"));
-        }
-        drop(guard);
-
-        // The audio session appears once sound starts; (re)brand it then, at most every 10 s.
-        if track.playing {
-            let mut last = state.last_brand.lock().unwrap();
-            if last.map_or(true, |t| t.elapsed() > Duration::from_secs(10)) {
-                *last = Some(Instant::now());
-                let app = app.clone();
-                std::thread::spawn(move || {
-                    std::thread::sleep(Duration::from_millis(1500));
-                    brand_audio_sessions(&app);
-                });
-            }
         }
     }
 
@@ -180,44 +177,82 @@ mod imp {
             .collect()
     }
 
-    fn brand_audio_sessions(app: &AppHandle) {
-        let ours = our_process_tree();
-        let result = (|| -> windows::core::Result<Vec<String>> {
-            let mut report = Vec::new();
+    /// Names our sound "Kaleido" in the volume mixer for as long as music plays.
+    ///
+    /// Windows starts a new, unnamed entry ("Microsoft Edge WebView2") whenever the
+    /// sound starts: late on a slow connection, after a long pause, or on another
+    /// output device. So this looks often until it finds the entry, then keeps an eye on it.
+    fn watch_audio_sessions(app: AppHandle, playing: Arc<AtomicBool>) -> JoinHandle<()> {
+        std::thread::spawn(move || {
             unsafe {
                 let _ = CoInitializeEx(None, COINIT_MULTITHREADED);
-                let en: IMMDeviceEnumerator = CoCreateInstance(&MMDeviceEnumerator, None, CLSCTX_ALL)?;
-                let dev = en.GetDefaultAudioEndpoint(eRender, eConsole)?;
-                let mgr: IAudioSessionManager2 = dev.Activate(CLSCTX_ALL, None)?;
-                let list = mgr.GetSessionEnumerator()?;
-                let exe = std::env::current_exe().map(|p| p.display().to_string()).unwrap_or_default();
-                let name = HSTRING::from(crate::APP_NAME);
-                let icon = HSTRING::from(format!("{exe},0"));
-                for i in 0..list.GetCount()? {
-                    let s = list.GetSession(i)?;
-                    let s2: IAudioSessionControl2 = s.cast()?;
-                    let pid = s2.GetProcessId().unwrap_or(0);
-                    if !ours.contains(&pid) {
-                        continue;
-                    }
-                    let set = s.SetDisplayName(PCWSTR(name.as_ptr()), std::ptr::null());
-                    let _ = s.SetIconPath(PCWSTR(icon.as_ptr()), std::ptr::null());
-                    let now = s.GetDisplayName().map(|p| {
-                        let v = p.to_string().unwrap_or_default();
-                        CoTaskMemFree(Some(p.0 as _));
-                        v
-                    });
-                    report.push(format!("pid {pid}: set={set:?} now={now:?}"));
-                }
             }
-            Ok(report)
-        })();
-        let msg = match result {
-            Ok(r) if r.is_empty() => "no audio session of ours found yet".to_string(),
-            Ok(r) => format!("audio session branding: {}", r.join("; ")),
-            Err(e) => format!("audio session branding failed: {e}"),
-        };
-        crate::diag::log(app, "rust", &msg);
+            let mut last = String::new();
+            loop {
+                if !playing.load(Ordering::Relaxed) {
+                    std::thread::park();
+                    continue;
+                }
+                let (wait, report) = match brand_audio_sessions() {
+                    Ok(Found::Nothing) => (400, None),
+                    Ok(Found::Named) => (3000, None),
+                    Ok(Found::Renamed(r)) => (3000, Some(format!("audio session branding: {r}"))),
+                    Err(e) => (3000, Some(format!("audio session branding failed: {e}"))),
+                };
+                if let Some(msg) = report.filter(|m| *m != last) {
+                    crate::diag::log(&app, "rust", &msg);
+                    last = msg;
+                }
+                std::thread::park_timeout(Duration::from_millis(wait));
+            }
+        })
+    }
+
+    enum Found {
+        Nothing,
+        Named,
+        Renamed(String),
+    }
+
+    fn brand_audio_sessions() -> windows::core::Result<Found> {
+        let mut ours = None;
+        let mut named = false;
+        let mut renamed = Vec::new();
+        unsafe {
+            let en: IMMDeviceEnumerator = CoCreateInstance(&MMDeviceEnumerator, None, CLSCTX_ALL)?;
+            let dev = en.GetDefaultAudioEndpoint(eRender, eConsole)?;
+            let mgr: IAudioSessionManager2 = dev.Activate(CLSCTX_ALL, None)?;
+            let list = mgr.GetSessionEnumerator()?;
+            let name = HSTRING::from(crate::APP_NAME);
+            for i in 0..list.GetCount()? {
+                let s = list.GetSession(i)?;
+                let pid = s.cast::<IAudioSessionControl2>()?.GetProcessId().unwrap_or(0);
+                if pid == 0 || !ours.get_or_insert_with(our_process_tree).contains(&pid) {
+                    continue;
+                }
+                let current = s.GetDisplayName().map(|p| {
+                    let v = p.to_string().unwrap_or_default();
+                    CoTaskMemFree(Some(p.0 as _));
+                    v
+                });
+                if current.is_ok_and(|c| c == crate::APP_NAME) {
+                    named = true;
+                    continue;
+                }
+                let exe = std::env::current_exe().map(|p| p.display().to_string()).unwrap_or_default();
+                let icon = HSTRING::from(format!("{exe},0"));
+                let set = s.SetDisplayName(PCWSTR(name.as_ptr()), std::ptr::null());
+                let _ = s.SetIconPath(PCWSTR(icon.as_ptr()), std::ptr::null());
+                renamed.push(format!("pid {pid}: {set:?}"));
+            }
+        }
+        Ok(if !renamed.is_empty() {
+            Found::Renamed(renamed.join("; "))
+        } else if named {
+            Found::Named
+        } else {
+            Found::Nothing
+        })
     }
 }
 

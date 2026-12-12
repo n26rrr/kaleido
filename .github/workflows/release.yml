@@ -45,13 +45,19 @@ jobs:
           npm test
 
       # Each release has a name ("codename" in package.json). Installed copies read it
-      # from the heading at the top of the notes.
-      - name: Read the release name
+      # from the heading at the top of the notes, which are this version's part of
+      # CHANGELOG.md.
+      - name: Read the release name and notes
         id: meta
         shell: bash
         run: |
           echo "name=$(node -p "require('./package.json').codename")" >> "$GITHUB_OUTPUT"
           echo "version=$(node -p "require('./package.json').version")" >> "$GITHUB_OUTPUT"
+          {
+            echo "notes<<END_OF_NOTES"
+            node tools/release-notes.mjs
+            echo "END_OF_NOTES"
+          } >> "$GITHUB_OUTPUT"
 
       - name: Build and publish
         uses: tauri-apps/tauri-action@v0
@@ -62,12 +68,7 @@ jobs:
         with:
           tagName: ${{ github.ref_name }}
           releaseName: ${{ steps.meta.outputs.name }} (${{ steps.meta.outputs.version }})
-          releaseBody: |
-            ## ${{ steps.meta.outputs.name }}
-
-            Download **Kaleido_*_x64-setup.exe** below and run it. Already have Kaleido 0.4 or later? It updates itself.
-
-            See [CHANGELOG.md](https://github.com/${{ github.repository }}/blob/main/CHANGELOG.md) for what's new.
+          releaseBody: ${{ steps.meta.outputs.notes }}
           releaseDraft: false
           prerelease: false
           includeUpdaterJson: true

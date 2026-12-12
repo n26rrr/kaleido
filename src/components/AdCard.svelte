@@ -56,7 +56,7 @@
   .ad {
     --ad: #ffc533;
     position: relative; display: flex; align-items: center; gap: 12px; width: 100%; flex: none;
-    padding: 10px 12px 13px; border-radius: 18px; overflow: hidden;
+    padding: 10px 12px 13px; border-radius: min(18px, var(--r-panel)); overflow: hidden;
     background: #1d1808; color: #fff;
     box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--ad) 45%, transparent);
   }
@@ -65,19 +65,19 @@
     width: min(430px, calc(100vw - 28px));
     box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--ad) 45%, transparent), 0 22px 50px -14px rgba(0, 0, 0, 0.75);
   }
-  .icon { width: 38px; height: 38px; flex: none; display: grid; place-items: center; border-radius: 12px; background: var(--ad); color: #1d1500; }
+  .icon { width: 38px; height: 38px; flex: none; display: grid; place-items: center; border-radius: min(12px, var(--r-item)); background: var(--ad); color: #1d1500; }
   .text { flex: 1; min-width: 0; }
   .head { display: flex; align-items: baseline; gap: 8px; white-space: nowrap; }
   .head b { font-size: 15px; font-weight: 750; color: var(--ad); }
   .left { font-size: 13px; color: rgba(255, 255, 255, 0.75); font-variant-numeric: tabular-nums; }
   .next { margin-top: 1px; font-size: 13px; color: rgba(255, 255, 255, 0.75); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .wait {
-    flex: none; padding: 8px 14px; border-radius: 999px; font-size: 13px; font-weight: 650; white-space: nowrap;
+    flex: none; padding: 8px 14px; border-radius: var(--r-pill); font-size: 13px; font-weight: 650; white-space: nowrap;
     font-variant-numeric: tabular-nums; background: rgba(255, 255, 255, 0.1); color: rgba(255, 255, 255, 0.75);
   }
   .wait.on { background: var(--ad); color: #1d1500; }
   .skip {
-    flex: none; display: inline-flex; align-items: center; gap: 7px; height: 38px; padding: 0 16px; border-radius: 999px;
+    flex: none; display: inline-flex; align-items: center; gap: 7px; height: 38px; padding: 0 16px; border-radius: var(--r-pill);
     font-size: 14px; font-weight: 750; white-space: nowrap; background: var(--ad); color: #1d1500;
     animation: pop 0.45s var(--spring), ring 1.6s 0.45s ease-out 3;
   }

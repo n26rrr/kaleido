@@ -41,3 +41,6 @@ export function extendOrder(order: number[], oldLen: number, newLen: number, shu
   }
   return [...order.slice(0, pos + 1), ...upcoming];
 }
+
+/** The order once the track at `index` has been taken out of the queue. */
+export const dropIndex = (order: number[], index: number) => order.filter((i) => i !== index).map((i) => (i > index ? i - 1 : i));

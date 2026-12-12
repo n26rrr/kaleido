@@ -1,7 +1,7 @@
 <script lang="ts">
   import { ArrowDownToLine, LoaderCircle } from '@lucide/svelte';
   import { fly } from 'svelte/transition';
-  import { nameFromNotes, releaseLabel } from '../lib/release';
+  import { nameFromNotes, RELEASE_NAME, releaseLabel } from '../lib/release';
   import { installUpdate, updates } from '../lib/updates.svelte';
 </script>
 
@@ -10,7 +10,7 @@
   {@const name = nameFromNotes(updates.available.notes)}
   <div class="upd" transition:fly={{ y: 16, duration: 350 }}>
     <div class="wide">
-      <div class="t">{name ? `${name} is here` : 'Update ready'}</div>
+      <div class="t">{name && name !== RELEASE_NAME ? `${name} is here` : 'Update ready'}</div>
       <div class="s">Kaleido {updates.available.version} is ready. It installs in a few seconds and reopens where you left off.</div>
       {#if updates.error}<div class="err">Couldn't install: {updates.error}</div>{/if}
       <button class="btn" disabled={updates.installing} onclick={installUpdate}>
@@ -46,8 +46,6 @@
     background: linear-gradient(140deg, color-mix(in srgb, var(--brand-aqua) 45%, #14121d), color-mix(in srgb, var(--brand-violet) 55%, #14121d));
   }
   .dot { position: absolute; top: 8px; right: 8px; width: 8px; height: 8px; border-radius: 50%; background: var(--brand-aqua); box-shadow: 0 0 0 2px #14121d; }
-  @media (max-width: 980px) {
-    .wide { display: none; }
-    .mini { display: grid; }
-  }
+  :global(.rail) .wide { display: none; }
+  :global(.rail) .mini { display: grid; }
 </style>

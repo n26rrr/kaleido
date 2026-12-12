@@ -95,7 +95,7 @@
     width: 44px; height: 44px;
     margin-right: -8px;
     padding: 0;
-    border-radius: 13px;
+    border-radius: min(13px, var(--r-item));
     overflow: hidden;
     box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.14), 0 6px 18px rgba(210, 72, 159, 0.28);
     transition: transform 0.25s var(--spring, ease);

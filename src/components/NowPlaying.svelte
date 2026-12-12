@@ -2,6 +2,7 @@
   import { ChevronDown, Clapperboard, Heart, ListMusic, LoaderCircle, Maximize, Minimize, Music } from '@lucide/svelte';
   import { onDestroy, onMount } from 'svelte';
   import { fly } from 'svelte/transition';
+  import { currentMenu, openMenu } from '../lib/menu.svelte';
   import { nav, openArtist } from '../lib/nav.svelte';
   import { player } from '../lib/player/player.svelte';
   import { Fluid } from '../lib/theme/fluid';
@@ -80,7 +81,7 @@
   </div>
 {/snippet}
 
-<div class="np on-dark" class:video class:full={ui.fullscreen} transition:fly={{ y: 60, duration: 420, opacity: 0 }}>
+<div class="np on-dark" class:video class:full={ui.fullscreen} role="presentation" oncontextmenu={(e) => openMenu(e, currentMenu(), t?.title)} transition:fly={{ y: 60, duration: 420, opacity: 0 }}>
   <canvas bind:this={canvas} class="fluid"></canvas>
   <div class="shade"></div>
 
@@ -123,7 +124,7 @@
         <div class="artwrap">
           {#key t.videoId}
             <div class="art" in:fly={{ y: 20, duration: 500 }}>
-              <Artwork src={t.thumb} size={900} radius="28px" />
+              <Artwork src={t.thumb} size={900} radius="min(28px, var(--r-xl))" />
             </div>
           {/key}
         </div>
@@ -216,7 +217,7 @@
   }
   .art {
     width: min(100cqw, 100cqh, 520px);
-    border-radius: 28px;
+    border-radius: min(28px, var(--r-xl));
     box-shadow: 0 50px 90px -30px rgba(0, 0, 0, 0.8), 0 0 0 1px rgba(255, 255, 255, 0.08);
   }
   /* Title centred under the artwork; the Like button sits on the right,
@@ -246,7 +247,7 @@
   .queue-btn {
     align-self: center;
     display: inline-flex; align-items: center; gap: 8px;
-    padding: 8px 16px; border-radius: 999px; font-weight: 600; font-size: 13px;
+    padding: 8px 16px; border-radius: var(--r-pill); font-weight: 600; font-size: 13px;
     background: rgba(0, 0, 0, 0.22); color: rgba(255, 255, 255, 0.9);
   }
   .queue-btn:hover { background: rgba(0, 0, 0, 0.35); }
@@ -254,9 +255,9 @@
   .right.wait { opacity: 0.3; } /* the words start with the song */
 
   /* Song / Video switch */
-  .mode { display: flex; padding: 3px; border-radius: 999px; background: rgba(0, 0, 0, 0.28); flex: none; }
+  .mode { display: flex; padding: 3px; border-radius: var(--r-pill); background: rgba(0, 0, 0, 0.28); flex: none; }
   .mode button {
-    display: inline-flex; align-items: center; gap: 7px; height: 30px; padding: 0 14px; border-radius: 999px;
+    display: inline-flex; align-items: center; gap: 7px; height: 30px; padding: 0 14px; border-radius: var(--r-pill);
     font-size: 13px; font-weight: 650; color: rgba(255, 255, 255, 0.75); transition: background 0.2s, color 0.2s;
   }
   .mode button:hover { color: #fff; }

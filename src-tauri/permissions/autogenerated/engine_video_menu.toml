@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-engine-video-menu"
+description = "Enables the engine_video_menu command without any pre-configured scope."
+commands.allow = ["engine_video_menu"]
+
+[[permission]]
+identifier = "deny-engine-video-menu"
+description = "Denies the engine_video_menu command without any pre-configured scope."
+commands.deny = ["engine_video_menu"]

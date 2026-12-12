@@ -1,6 +1,7 @@
 <script lang="ts">
   import { Play } from '@lucide/svelte';
   import type { Track } from '../lib/innertube/models';
+  import { openMenu, trackMenu } from '../lib/menu.svelte';
   import { artistNames } from '../lib/nav.svelte';
   import { player } from '../lib/player/player.svelte';
   import Artwork from './Artwork.svelte';
@@ -13,9 +14,9 @@
 <div class="grid">
   {#each tracks as t}
     {@const active = player.current?.videoId === t.videoId}
-    <button class="tile" class:active onclick={() => player.playRadio(t)}>
+    <button class="tile" class:active onclick={() => player.playRadio(t)} oncontextmenu={(e) => openMenu(e, trackMenu(t, () => player.playRadio(t)), t.title)}>
       <div class="art">
-        <Artwork src={t.thumb} size={120} radius="12px" />
+        <Artwork src={t.thumb} size={120} radius="min(12px, var(--r-item))" />
         <span class="ov">{#if active}<EqBars playing={player.playing} />{:else}<Play size={18} fill="currentColor" strokeWidth={0} />{/if}</span>
       </div>
       <div class="meta">
@@ -53,7 +54,7 @@
   .art { position: relative; width: 52px; flex: none; }
   .ov {
     position: absolute; inset: 0; display: grid; place-items: center;
-    background: rgba(0, 0, 0, 0.45); border-radius: 12px; opacity: 0; transition: opacity 0.15s; color: #fff;
+    background: rgba(0, 0, 0, 0.45); border-radius: min(12px, var(--r-item)); opacity: 0; transition: opacity 0.15s; color: #fff;
   }
   .tile:hover .ov, .active .ov { opacity: 1; }
   .meta { min-width: 0; }

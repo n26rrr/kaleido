@@ -26,6 +26,19 @@ pub struct Slot {
     /// Height left uncovered at the bottom, so the controls underneath show.
     #[serde(default)]
     cut: f64,
+    /// Left out of the video, so the right-click menu underneath shows.
+    #[serde(default)]
+    hole: Option<Hole>,
+}
+
+/// In physical pixels from the video's corner.
+#[derive(Debug, Clone, Copy, Deserialize)]
+pub struct Hole {
+    x: f64,
+    y: f64,
+    w: f64,
+    h: f64,
+    radius: f64,
 }
 
 #[derive(Default)]
@@ -69,6 +82,12 @@ pub fn engine_video_input(app: AppHandle, input: String) {
     }
 }
 
+/// A right-click on the video, in page pixels from its corner.
+#[tauri::command]
+pub fn engine_video_menu(app: AppHandle, x: f64, y: f64) {
+    let _ = app.emit_to(UI, "ui://video-menu", serde_json::json!({ "x": x, "y": y }));
+}
+
 #[cfg(windows)]
 mod imp {
     use std::sync::Mutex;
@@ -76,7 +95,7 @@ mod imp {
     use tauri::{AppHandle, Manager, WebviewWindow};
     use windows::Win32::Foundation::HWND;
     use windows::Win32::Graphics::Gdi::{
-        CombineRgn, CreateRectRgn, CreateRoundRectRgn, DeleteObject, SetWindowRgn, RGN_AND,
+        CombineRgn, CreateRectRgn, CreateRoundRectRgn, DeleteObject, SetWindowRgn, RGN_AND, RGN_DIFF,
     };
     use windows::Win32::UI::WindowsAndMessaging::{
         GetWindowLongPtrW, SetParent, SetWindowLongPtrW, SetWindowPos, ShowWindow, GWL_EXSTYLE, GWL_STYLE,
@@ -137,6 +156,12 @@ mod imp {
                 let visible = CreateRectRgn(0, 0, w, (h - px(slot.cut)).max(1));
                 CombineRgn(Some(region), Some(region), Some(visible), RGN_AND);
                 let _ = DeleteObject(visible.into());
+            }
+            if let Some(m) = slot.hole {
+                let (x, y, r) = (px(m.x), px(m.y), px(m.radius * 2.0));
+                let hole = CreateRoundRectRgn(x, y, x + px(m.w) + 1, y + px(m.h) + 1, r, r);
+                CombineRgn(Some(region), Some(region), Some(hole), RGN_DIFF);
+                let _ = DeleteObject(hole.into());
             }
             SetWindowRgn(engine_h, Some(region), true);
 

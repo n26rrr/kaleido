@@ -58,15 +58,16 @@
     it: ({ endpoint, body }) => innertube(endpoint, body || {}),
     play: ({ videoId, t }) => {
       current = videoId;
-      loadedAt = Date.now();
       endedFor = '';
       failedFor = '';
-      mp().loadVideoById(videoId, t || 0);
+      seen = false;
+      retries = 0;
+      loadCurrent(t || 0);
       return true;
     },
     pause: () => mp().pauseVideo(),
-    resume: () => mp().playVideo(),
-    seek: ({ t }) => mp().seekTo(t, true),
+    resume: () => (tookOver() ? loadCurrent(0) : mp().playVideo()),
+    seek: ({ t }) => (tookOver() ? loadCurrent(t) : mp().seekTo(t, true)),
     volume: ({ v }) => mp().setVolume(v),
     rate: ({ r }) => {
       rate = r;
@@ -217,14 +218,66 @@
     invoke('engine_state', { state: { videoId: current, error: ps.reason || 'YouTube refused to play it' } }).catch(() => {});
   }
 
-  // A song that isn't the one we asked for would be a bug: leave a trace in the log.
-  let mismatchFor = '';
-  function checkPlaying(p) {
-    if (mismatchFor === current || Date.now() - loadedAt < 3000) return;
-    const data = p.getVideoData ? p.getVideoData() : null;
-    if (!data || !data.video_id || data.video_id === current) return;
-    mismatchFor = current;
-    diag(`asked for ${current} but YouTube is playing ${data.video_id} (${data.title})`);
+  function loadCurrent(t) {
+    loadedAt = Date.now();
+    clearPageQueue();
+    mp().loadVideoById(current, t);
+  }
+
+  // The site keeps a queue of its own (restored from your last visit, for one). When
+  // our song ends it would start the next song from there, so empty that queue: what
+  // plays next is up to our UI. (This also stops the player, so only just before a load.)
+  function clearPageQueue() {
+    try {
+      const q = document.querySelector('ytmusic-player-queue').queue.store;
+      const store = q.store || q;
+      const { items, automixItems } = store.getState().queue;
+      if (items.length || automixItems.length) store.dispatch({ type: 'CLEAR' });
+    } catch (_) { /* checkTakeover() still notices */ }
+  }
+
+  // And if the site starts something else anyway, put it right.
+  let seen = false; // our song has really been loaded
+  let lastT = 0;
+  let lastD = 0;
+  let retries = 0;
+  const loadedVideo = () => {
+    const d = mp() && mp().getVideoData && mp().getVideoData();
+    return (d && d.video_id) || '';
+  };
+  const tookOver = () => !!current && seen && !adShowing() && !!loadedVideo() && loadedVideo() !== current;
+  /** Returns true while something other than our song is loaded. */
+  function checkTakeover(p) {
+    const id = loadedVideo();
+    if (!id || adShowing()) return false;
+    if (id === current) {
+      seen = true;
+      lastT = p.getCurrentTime();
+      lastD = p.getDuration() || 0;
+      return false;
+    }
+    if (seen) {
+      p.pauseVideo();
+      if (endedFor === current) return true; // the UI knows; its next song is on the way
+      if (lastD && lastT > lastD - 4) {
+        diag(`YouTube moved on to ${id} after ${current}; playing our next song instead`);
+        endedFor = current;
+        invoke('engine_state', { state: { videoId: current, ended: true } }).catch(() => {});
+      } else {
+        diag(`YouTube switched from ${current} to ${id} at ${Math.round(lastT)}s; switching back`);
+        seen = false;
+        loadCurrent(lastT);
+      }
+      return true;
+    }
+    if (Date.now() - loadedAt < 2500) return true; // still loading
+    if (retries++ < 2) {
+      diag(`asked for ${current} but YouTube loaded ${id}; asking again`);
+      loadCurrent(0);
+      return true;
+    }
+    if (retries === 3) diag(`YouTube plays ${id} for ${current}`); // its own replacement: let it be
+    return false;
   }
 
   let endedFor = '';
@@ -243,6 +296,7 @@
       const v = video();
       if (!p || !v || !current) return;
       reportFailure(p);
+      if (checkTakeover(p)) return;
       const ad = adShowing();
       const s = ad
         ? { videoId: current, ad: true, adT: v.currentTime, adD: v.duration || 0, skippable: !!skipButton(), ...adDetails(), playing: !v.paused && !v.ended, volume: p.getVolume() }
@@ -267,7 +321,6 @@
       if (!ad && s.playing) {
         if (p.getPlayerState() === 1) endedFor = ''; // playing again (repeat one)
         applyQuality(p);
-        checkPlaying(p);
         if (p.getPlaybackRate() !== rate) p.setPlaybackRate(rate);
       }
       if (!ad && p.getPlayerState() === 0) reportEnded(); // safety net if the event was missed
@@ -297,9 +350,14 @@
       lastMove = Date.now();
       send('move');
     }, true);
-    for (const type of ['mousedown', 'mouseup', 'pointerdown', 'pointerup', 'contextmenu']) {
+    for (const type of ['mousedown', 'mouseup', 'pointerdown', 'pointerup']) {
       window.addEventListener(type, (e) => { if (active()) swallow(e); }, true);
     }
+    window.addEventListener('contextmenu', (e) => {
+      if (!active()) return;
+      swallow(e);
+      invoke('engine_video_menu', { x: e.clientX, y: e.clientY }).catch(() => {});
+    }, true);
     window.addEventListener('click', (e) => {
       if (!active()) return;
       swallow(e);

@@ -1,4 +1,5 @@
 // Tiny history-stack router (no URLs needed inside a desktop app).
+import { clearCache } from './innertube/api';
 import type { Card, Track } from './innertube/models';
 import { player } from './player/player.svelte';
 import { topResultAction } from './topresult';
@@ -37,6 +38,11 @@ class Nav {
   back() { if (this.canBack) this.index--; }
   forward() { if (this.canForward) this.index++; }
   reload() { this.epoch++; }
+  /** Fetch the current page again. */
+  refresh() {
+    clearCache();
+    this.reload();
+  }
 }
 
 export const nav = new Nav();

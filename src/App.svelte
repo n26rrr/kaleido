@@ -4,6 +4,7 @@
   import { onDestroy } from 'svelte';
   import { fade } from 'svelte/transition';
   import AdCard from './components/AdCard.svelte';
+  import ContextMenu from './components/ContextMenu.svelte';
   import Logo from './components/Logo.svelte';
   import Wordmark from './components/Wordmark.svelte';
   import NowPlaying from './components/NowPlaying.svelte';
@@ -104,6 +105,11 @@
       nav.go({ name: 'settings' });
       return;
     }
+    if (e.ctrlKey && e.key.toLowerCase() === 'b') {
+      e.preventDefault();
+      settings.sidebarCollapsed = !settings.sidebarCollapsed;
+      return;
+    }
     if (typing) return;
     if (e.key === ' ') { e.preventDefault(); player.toggle(); }
     else if (e.key === 'ArrowRight' && e.ctrlKey) player.next();
@@ -157,13 +163,13 @@
   {#if ui.queue}<QueueDrawer />{/if}
   {#if ui.nowPlaying && player.current}<NowPlaying />{/if}
   <Toasts />
+  <ContextMenu />
 
   {#if !engine.started}
     <div class="connecting" out:fade={{ duration: 400 }}>
       <div class="splash">
         <div class="bloom"><Logo size={92} beat /></div>
         <div class="name"><Wordmark /></div>
-        <div class="tagline">music in full colour</div>
       </div>
       {#if engine.consent}
         <div class="msg" in:fade>YouTube is asking about cookies first.</div>
@@ -237,13 +243,12 @@
       radial-gradient(40% 40% at 50% 42%, rgb(var(--tint) / 0.07), transparent 70%),
       var(--bg);
   }
-  .splash { display: grid; justify-items: center; gap: 6px; }
+  .splash { display: grid; justify-items: center; }
   .bloom {
-    margin-bottom: 18px;
+    margin-bottom: 24px;
     color: var(--text);
   }
-  .name { font-size: 60px; line-height: 1; margin-bottom: 6px; }
-  .tagline { color: var(--text-3); font-size: 13px; font-weight: 600; letter-spacing: 0.22em; text-transform: uppercase; }
+  .name { font-size: 60px; line-height: 1; }
   .msg { color: var(--text-2); font-weight: 500; margin-top: 10px; }
   .help { display: grid; justify-items: center; gap: 16px; max-width: 460px; text-align: center; }
   .help .actions { display: flex; gap: 10px; }

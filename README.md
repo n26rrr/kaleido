@@ -18,7 +18,7 @@
   <a href="#install">Install</a> &nbsp;·&nbsp;
   <a href="#keyboard">Keyboard</a> &nbsp;·&nbsp;
   <a href="#how-it-works">How it works</a> &nbsp;·&nbsp;
-  <a href="CHANGELOG.md">What's new</a>
+  <a href="https://github.com/n26rrr/kaleido/releases">What's new</a>
 </p>
 
 <p align="center"><img src="docs/brand/equalizer.svg" alt="" width="320" /></p>
@@ -52,7 +52,7 @@ Bright paper, neon grid, true black, northern lights, warm record sleeves or gre
 
 - **Your YouTube Music.** Your recommendations, library, playlists, albums, artists and Liked songs.
 - **Playlists you can dig through.** Sort by title, artist, album or length, and search inside any playlist.
-- **At home on Windows.** Media keys and the volume flyout show the song and its artwork. Kaleido can stay in the tray, and it scales down to small windows.
+- **At home on Windows.** Media keys and the volume flyout show the song and its artwork, and hovering over the taskbar icon gives you playback buttons. Right-click any song, album, artist or playlist for more. Kaleido can stay in the tray, and it scales down to small windows.
 - **Clear about ads.** Without Premium, YouTube's ads still play. Kaleido shows how long is left, when you can skip, and a **Skip ad** button as soon as you can.
 - **Updates itself.** New versions are signed and install with one click.
 
@@ -78,6 +78,7 @@ You can use Kaleido without signing in. Sign in with your Google account (sideba
 | Ctrl+↑ / Ctrl+↓ | Volume |
 | Ctrl+K | Search |
 | Ctrl+F | Search in a playlist |
+| Ctrl+B | Side menu labels on or off |
 | Ctrl+, | Settings |
 | L | Now Playing and lyrics |
 | F | Full-screen video (in Now Playing) |
@@ -123,7 +124,7 @@ npm run tauri build   # standalone exe and NSIS installer
 
 If the build fails with `LNK1104` (the path is too long), point Cargo at a short folder: `$env:CARGO_TARGET_DIR = "$env:USERPROFILE\.kaleido-target"`.
 
-**Releasing:** pick a name (`codename` in `package.json`; each release is named after an iconic album, so far Late Registration and Graduation), give it an easter egg to match (see `GraduationCap.svelte`, shown in Settings), bump the version in `package.json`, `src-tauri/Cargo.toml` and `src-tauri/tauri.conf.json`, add a `CHANGELOG.md` entry, then push a tag such as `v0.6.0`. [The release workflow](.github/workflows/release.yml) builds the installer, signs it for the updater, and publishes the release with `latest.json`.
+**Releasing:** pick a name (`codename` in `package.json`; each release is named after an iconic album, so far Late Registration and Graduation; small fixes keep the current one), give a new album an easter egg to match (see `GraduationCap.svelte`, shown in Settings), bump the version in `package.json`, `src-tauri/Cargo.toml` and `src-tauri/tauri.conf.json`, add a `CHANGELOG.md` entry (it becomes the release notes), then push a tag such as `v0.6.0`. [The release workflow](.github/workflows/release.yml) builds the installer, signs it for the updater, and publishes the release with `latest.json`.
 
 | Path | What |
 |---|---|

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { extendOrder, makeOrder, nextPos, prevPos } from '../src/lib/player/queue';
+import { dropIndex, extendOrder, makeOrder, nextPos, prevPos } from '../src/lib/player/queue';
 import { activeIndex, cleanTitle, parseLrc } from '../src/lib/lyrics';
 
 const seeded = (seed = 42) => () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646;
@@ -19,6 +19,15 @@ describe('queue order', () => {
     expect(e.slice(0, 2)).toEqual(o.slice(0, 2));
     expect([...e].sort((a, b) => a - b)).toEqual([0, 1, 2, 3, 4, 5, 6, 7]);
     expect(extendOrder([0, 1], 2, 4, false, 0)).toEqual([0, 1, 2, 3]);
+  });
+});
+
+describe('taking a song out of the queue', () => {
+  it('keeps the rest in the same order', () => {
+    const q = ['a', 'b', 'c', 'd'];
+    const order = [2, 0, 3, 1]; // c a d b
+    const rest = q.filter((_, i) => i !== 0);
+    expect(dropIndex(order, 0).map((i) => rest[i])).toEqual(['c', 'd', 'b']);
   });
 });
 

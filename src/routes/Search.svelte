@@ -6,6 +6,7 @@
   import { api } from '../lib/innertube/api';
   import type { SearchResults } from '../lib/innertube/models';
   import { sized } from '../lib/innertube/parse';
+  import { cardMenu, openMenu } from '../lib/menu.svelte';
   import { openCard, playTop } from '../lib/nav.svelte';
   import { player } from '../lib/player/player.svelte';
   import { css, DEFAULT_PALETTE, extractPalette, type Palette } from '../lib/theme/palette';
@@ -55,7 +56,7 @@
     <div class="top rise">
       {#if r.top}
         {@const top = r.top}
-        <div class="topcard" style:--t1={css(topPal.accent)} style:--t2={css(topPal.deep)} role="button" tabindex="0" onclick={() => openCard(top)} onkeydown={(e) => e.key === 'Enter' && openCard(top)}>
+        <div class="topcard" style:--t1={css(topPal.accent)} style:--t2={css(topPal.deep)} role="button" tabindex="0" onclick={() => openCard(top)} oncontextmenu={(e) => openMenu(e, cardMenu(top), top.title)} onkeydown={(e) => e.key === 'Enter' && openCard(top)}>
           <div class="tart" class:round={top.kind === 'artist'}>
             <Artwork src={top.thumb} size={400} round={top.kind === 'artist'} radius="var(--r-lg)" />
           </div>

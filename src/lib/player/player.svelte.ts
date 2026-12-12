@@ -8,7 +8,7 @@ import { cleanTitle } from '../lyrics';
 import { settings } from '../settings.svelte';
 import { toast } from '../toast.svelte';
 import { carryOver, pickVideo } from '../video';
-import { extendOrder, makeOrder, nextPos, prevPos, type Repeat } from './queue';
+import { dropIndex, extendOrder, makeOrder, nextPos, prevPos, type Repeat } from './queue';
 
 const VOLUME_KEY = 'kaleido.volume';
 
@@ -180,6 +180,14 @@ class Player {
     this.queue = [...this.queue, track];
     this.order = [...this.order, this.queue.length - 1];
     toast(`Added to queue: ${track.title}`);
+  }
+
+  /** Take an upcoming song out of the queue. */
+  removeQueued(queueIndex: number) {
+    const p = this.order.indexOf(queueIndex);
+    if (p <= this.pos) return;
+    this.queue = this.queue.filter((_, i) => i !== queueIndex);
+    this.order = dropIndex(this.order, queueIndex);
   }
 
   append(tracks: Track[]) {

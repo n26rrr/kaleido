@@ -1,6 +1,7 @@
 <script lang="ts">
   import { Play } from '@lucide/svelte';
   import type { Card } from '../lib/innertube/models';
+  import { cardMenu, openMenu } from '../lib/menu.svelte';
   import { openCard, quickPlay } from '../lib/nav.svelte';
   import Artwork from './Artwork.svelte';
 
@@ -16,6 +17,7 @@
   role="button"
   tabindex="0"
   onclick={() => openCard(card)}
+  oncontextmenu={(e) => openMenu(e, cardMenu(card), card.title)}
   onkeydown={(e) => e.key === 'Enter' && openCard(card)}
 >
   <div class="cover">

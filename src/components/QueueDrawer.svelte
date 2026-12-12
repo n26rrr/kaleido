@@ -19,7 +19,7 @@
       <TrackRow track={player.current} compact onplay={() => player.toggle()} />
       <div class="label">Up next · {upcoming.length}</div>
       {#each upcoming as qi (qi)}
-        <TrackRow track={player.queue[qi]} compact onplay={() => player.jumpTo(qi)} />
+        <TrackRow track={player.queue[qi]} compact queued={qi} onplay={() => player.jumpTo(qi)} />
       {:else}
         <p class="empty">Nothing queued. Add songs with the ⊕ buttons.</p>
       {/each}

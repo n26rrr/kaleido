@@ -21,6 +21,8 @@ export interface Settings {
   /** Fill lyrics word by word instead of line by line. */
   lyricsKaraoke: boolean;
   closeToTray: boolean;
+  /** Side menu shown as icons only. */
+  sidebarCollapsed: boolean;
   /** Sort order chosen for each playlist. */
   sorts: Record<string, ListSort>;
 }
@@ -39,6 +41,7 @@ export const DEFAULTS: Settings = {
   lyricsSize: 'm',
   lyricsKaraoke: true,
   closeToTray: true,
+  sidebarCollapsed: false,
   sorts: {},
 };
 

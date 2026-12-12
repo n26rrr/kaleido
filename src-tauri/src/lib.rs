@@ -1,10 +1,12 @@
 mod diag;
 mod engine;
+mod icon_refresh;
 mod inject;
 mod media_keys;
 mod media_session;
 mod player;
 mod prefs;
+mod thumbbar;
 mod tray;
 mod updates;
 mod video;
@@ -63,7 +65,10 @@ fn get_user_css(app: AppHandle) -> String {
 async fn now_playing(app: AppHandle, track: player::Track) {
     tray::update(&app, &track);
     let handle = app.clone();
-    let _ = app.run_on_main_thread(move || media_session::update(&handle, &track));
+    let _ = app.run_on_main_thread(move || {
+        thumbbar::update(!track.title.is_empty(), track.playing);
+        media_session::update(&handle, &track);
+    });
 }
 
 pub fn run() {
@@ -99,6 +104,7 @@ pub fn run() {
             video::video_show,
             video::video_hide,
             video::engine_video_input,
+            video::engine_video_menu,
             engine::engine_sign_out,
             diag::diag_log,
             engine::engine_call,
@@ -125,6 +131,10 @@ pub fn run() {
                 .visible(!prefs::started_by_windows())
                 .decorations(false)
                 .shadow(true)
+                // Paste in our own right-click menu.
+                .enable_clipboard_access()
+                // No Ctrl+R, F5, Ctrl+P and the like: reloading would stop the music.
+                .browser_accelerator_keys(false)
                 .additional_browser_args(media_session::BROWSER_ARGS)
                 .build()?;
 
@@ -138,6 +148,7 @@ pub fn run() {
             .visible(false)
             .skip_taskbar(true)
             .background_throttling(BackgroundThrottlingPolicy::Disabled)
+            .browser_accelerator_keys(false)
             .additional_browser_args(media_session::BROWSER_ARGS)
             .initialization_script(&inject::engine_script())
             .on_page_load(|w, p| {
@@ -155,6 +166,8 @@ pub fn run() {
                 media_keys::register(handle);
             }
             engine::start_watchdog(handle);
+            icon_refresh::after_update(handle);
+            thumbbar::init(handle);
             Ok(())
         })
         // The engine window only ever hides. Closing the main window hides it to

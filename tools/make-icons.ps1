@@ -1,6 +1,6 @@
 # Generates the Kaleido app icons (PNG sizes + multi-resolution icon.ico) into src-tauri/icons.
 #  1. Renders tools/icon.html to a 1024x1024 PNG with headless Microsoft Edge
-#     (part of Windows), once as it is and once with a firmer edge for the small sizes.
+#     (part of Windows), once as it is and once with a bigger mark for the small sizes.
 #  2. Scales it down with System.Drawing and packs the .ico.
 # To use your own artwork instead: `cargo tauri icon path\to\1024x1024.png`
 param(

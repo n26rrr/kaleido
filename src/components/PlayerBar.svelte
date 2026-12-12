@@ -1,5 +1,6 @@
 <script lang="ts">
   import { ChevronDown, Heart, ListMusic, MicVocal, Volume1, Volume2, VolumeX } from '@lucide/svelte';
+  import { currentMenu, openMenu } from '../lib/menu.svelte';
   import { nav, openArtist } from '../lib/nav.svelte';
   import { player } from '../lib/player/player.svelte';
   import { ui } from '../lib/ui.svelte';
@@ -17,7 +18,7 @@
   }
 </script>
 
-<footer class="bar" class:empty={!t} class:ad={player.ad}>
+<footer class="bar" class:empty={!t} class:ad={player.ad} oncontextmenu={(e) => openMenu(e, currentMenu(), t?.title)}>
   <div class="left">
     {#if t}
       <button class="art" aria-label="Open Now Playing" onclick={() => (ui.nowPlaying = !ui.nowPlaying)}>
@@ -104,7 +105,7 @@
     .vol { width: 80px; }
   }
   @media (max-width: 900px) {
-    .bar { grid-template-columns: minmax(0, 1fr) minmax(260px, 1.3fr) auto; margin: 0 10px 10px; padding: 0 14px; border-radius: 22px; }
+    .bar { grid-template-columns: minmax(0, 1fr) minmax(260px, 1.3fr) auto; margin: 0 10px 10px; padding: 0 14px; border-radius: min(22px, var(--r-panel)); }
     .vol { display: none; }
     .dot, .artists .dot ~ .link { display: none; }
   }

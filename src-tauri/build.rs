@@ -30,6 +30,7 @@ fn main() {
             "engine_reply",
             "engine_state",
             "engine_video_input",
+            "engine_video_menu",
         ]),
     ))
     .expect("failed to run tauri-build");

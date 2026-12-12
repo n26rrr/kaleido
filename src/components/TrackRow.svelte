@@ -1,6 +1,7 @@
 <script lang="ts">
   import { Clapperboard, Heart, ListEnd, ListPlus, Play } from '@lucide/svelte';
   import type { Track } from '../lib/innertube/models';
+  import { openMenu, trackMenu } from '../lib/menu.svelte';
   import { nav, openArtist } from '../lib/nav.svelte';
   import { player } from '../lib/player/player.svelte';
   import { fmtTime } from '../lib/util';
@@ -14,13 +15,14 @@
     showArt = true,
     showAlbum = false,
     compact = false,
-  }: { track: Track; index?: number; onplay: () => void; showArt?: boolean; showAlbum?: boolean; compact?: boolean } = $props();
+    queued,
+  }: { track: Track; index?: number; onplay: () => void; showArt?: boolean; showAlbum?: boolean; compact?: boolean; /** Place in the queue, in the Queue panel. */ queued?: number } = $props();
 
   const active = $derived(player.current?.videoId === track.videoId);
   const liked = $derived(!!player.liked[track.videoId]);
 </script>
 
-<div class="row" class:active class:compact class:album={showAlbum} class:noart={!showArt} ondblclick={onplay} role="row" tabindex="-1">
+<div class="row" class:active class:compact class:album={showAlbum} class:noart={!showArt} ondblclick={onplay} oncontextmenu={(e) => openMenu(e, trackMenu(track, onplay, queued), track.title)} role="row" tabindex="-1">
   <div class="num">
     {#if active}
       <EqBars playing={player.playing} />
@@ -30,7 +32,7 @@
     {/if}
   </div>
   {#if showArt}
-    <div class="thumb"><Artwork src={track.thumb} size={120} radius="10px" /></div>
+    <div class="thumb"><Artwork src={track.thumb} size={120} radius="min(10px, var(--r-item))" /></div>
   {/if}
   <div class="main">
     <div class="title">{track.title}</div>

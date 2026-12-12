@@ -6,7 +6,7 @@ import { codename } from '../../package.json';
  */
 export const RELEASE_NAME: string = codename;
 
-/** The name of a newer release: the heading its notes start with (see release.yml). */
+/** The name of a newer release: the heading its notes start with (see tools/release-notes.mjs). */
 export function nameFromNotes(notes?: string | null): string | null {
   return notes?.match(/^\s*#{1,6}[ \t]+(\S[^\r\n]{0,39})[ \t]*(?:\r?\n|$)/)?.[1].trim() ?? null;
 }

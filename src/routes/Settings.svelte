@@ -83,6 +83,7 @@
     ['L', 'Now Playing and lyrics'],
     ['F', 'Full-screen video'],
     ['Q', 'Queue'],
+    ['Ctrl + B', 'Side menu labels on or off'],
     ['Ctrl + ,', 'Settings'],
   ];
 </script>
@@ -227,7 +228,8 @@
       {#snippet graduation()}<GraduationCap />{/snippet}
       {#snippet updateCtl()}
         {#if updates.available}
-          <button class="btn btn-accent" disabled={updates.installing} onclick={installUpdate}>{updates.installing ? 'Updating…' : `Update to ${nameFromNotes(updates.available.notes) ?? updates.available.version}`}</button>
+          {@const newName = nameFromNotes(updates.available.notes)}
+          <button class="btn btn-accent" disabled={updates.installing} onclick={installUpdate}>{updates.installing ? 'Updating…' : `Update to ${newName && newName !== RELEASE_NAME ? newName : updates.available.version}`}</button>
         {:else}
           <button class="btn btn-ghost" disabled={updates.checking} onclick={checkNow}>
             {#if updates.checking}<LoaderCircle size={16} class="spin" /> Checking…{:else}Check for updates{/if}
