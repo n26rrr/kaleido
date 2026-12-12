@@ -1,6 +1,6 @@
 # Code signing policy
 
-**Today, Kaleido's installer isn't code-signed**, so Windows may warn about an unknown publisher. The plan is to use the free signing that [SignPath Foundation](https://signpath.org) offers open-source projects. This page will say so once that's in place.
+**Today, Kaleido's installer isn't code-signed**, so Windows may warn about an unknown publisher. Kaleido is applying to [SignPath Foundation](https://signpath.org) for a certificate, with free code signing provided by [SignPath.io](https://signpath.io). This page will say so once that's approved.
 
 Updates are already protected separately: each one is signed with Kaleido's own update key, and the app refuses any update whose signature doesn't match.
 
