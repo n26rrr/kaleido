@@ -10,6 +10,8 @@ To work, it talks to three services:
 | **[LRCLIB](https://lrclib.net)** | Time-synced lyrics | The title, artist, album and length of the song whose lyrics are shown. Nothing that identifies you, beyond the IP address any website sees. |
 | **GitHub** | Checking for updates and downloading them | An ordinary download request. [GitHub's privacy statement](https://docs.github.com/site-policy/privacy-policies/github-privacy-statement) applies. |
 
+A switch to turn off online lyrics, so nothing is sent to LRCLIB, and a short version of this page in the installer will be added in the next update.
+
 Kaleido's window is drawn by Microsoft Edge WebView2, which comes with Windows and follows your Windows and Edge privacy settings.
 
 You sign in on Google's own page. Kaleido never sees or stores your password.
