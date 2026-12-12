@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-engine-show-login"
+description = "Enables the engine_show_login command without any pre-configured scope."
+commands.allow = ["engine_show_login"]
+
+[[permission]]
+identifier = "deny-engine-show-login"
+description = "Denies the engine_show_login command without any pre-configured scope."
+commands.deny = ["engine_show_login"]

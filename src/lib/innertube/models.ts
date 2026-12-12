@@ -1,0 +1,87 @@
+export interface Ref {
+  id?: string;
+  name: string;
+}
+
+export interface Track {
+  videoId: string;
+  title: string;
+  artists: Ref[];
+  album?: Ref;
+  /** seconds */
+  duration?: number;
+  thumb: string;
+  isVideo?: boolean;
+  plays?: string;
+}
+
+export type CardKind = 'album' | 'single' | 'playlist' | 'artist' | 'song' | 'video' | 'other';
+
+export interface Card {
+  kind: CardKind;
+  title: string;
+  subtitle: string;
+  thumb: string;
+  browseId?: string;
+  /** For quick-play of albums/playlists from a card. */
+  playlistId?: string;
+  /** Songs and videos shown as cards. */
+  track?: Track;
+}
+
+export interface Shelf {
+  title: string;
+  strapline?: string;
+  cards: Card[];
+  tracks: Track[];
+}
+
+export interface HomeFeed {
+  shelves: Shelf[];
+  continuation?: string;
+}
+
+export interface Collection {
+  kind: 'album' | 'playlist';
+  id: string;
+  title: string;
+  subtitle: string;
+  secondSubtitle: string;
+  description: string;
+  thumb: string;
+  artists: Ref[];
+  tracks: Track[];
+  continuation?: string;
+}
+
+export interface ArtistPage {
+  id: string;
+  name: string;
+  thumb: string;
+  description: string;
+  audience: string;
+  topSongs: Track[];
+  shelves: Shelf[];
+  radio?: { videoId?: string; playlistId?: string };
+}
+
+export interface SearchResults {
+  top?: Card & { tracks: Track[] };
+  songs: Track[];
+  videos: Track[];
+  albums: Card[];
+  artists: Card[];
+  playlists: Card[];
+}
+
+export interface QueueResult {
+  tracks: Track[];
+  playlistId?: string;
+  lyricsId?: string;
+  continuation?: string;
+}
+
+export interface PlainLyrics {
+  text: string;
+  source: string;
+}

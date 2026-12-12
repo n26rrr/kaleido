@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-engine-ad-done"
+description = "Enables the engine_ad_done command without any pre-configured scope."
+commands.allow = ["engine_ad_done"]
+
+[[permission]]
+identifier = "deny-engine-ad-done"
+description = "Denies the engine_ad_done command without any pre-configured scope."
+commands.deny = ["engine_ad_done"]

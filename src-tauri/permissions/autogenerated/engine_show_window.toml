@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-engine-show-window"
+description = "Enables the engine_show_window command without any pre-configured scope."
+commands.allow = ["engine_show_window"]
+
+[[permission]]
+identifier = "deny-engine-show-window"
+description = "Denies the engine_show_window command without any pre-configured scope."
+commands.deny = ["engine_show_window"]

@@ -1,0 +1,25 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "ui",
+  "description": "Our bundled Svelte interface: events, window chrome, and the engine router.",
+  "windows": ["ui"],
+  "permissions": [
+    "core:default",
+    "core:window:allow-minimize",
+    "core:window:allow-toggle-maximize",
+    "core:window:allow-internal-toggle-maximize",
+    "core:window:allow-start-dragging",
+    "core:window:allow-hide",
+    "allow-get-user-css",
+    "allow-diag-log",
+    "allow-now-playing",
+    "allow-update-check",
+    "allow-update-install",
+    "allow-engine-call",
+    "allow-engine-status",
+    "allow-engine-show-login",
+    "allow-engine-show-ad",
+    "allow-engine-reload",
+    "allow-engine-show-window"
+  ]
+}

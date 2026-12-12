@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<!-- README banner. Render: tools/make-banner.ps1 (headless Edge) -> docs/banner.png -->
+<html>
+<head>
+<meta charset="utf-8" />
+<style>
+  @font-face { font-family: 'Bricolage Grotesque Variable'; font-weight: 200 800; src: url('../node_modules/@fontsource-variable/bricolage-grotesque/files/bricolage-grotesque-latin-wght-normal.woff2') format('woff2'); }
+  @font-face { font-family: 'Inter Variable'; font-weight: 100 900; src: url('../node_modules/@fontsource-variable/inter/files/inter-latin-wght-normal.woff2') format('woff2'); }
+  html, body { margin: 0; width: 1280px; height: 400px; overflow: hidden; background: transparent; }
+  .card {
+    position: absolute; inset: 0; border-radius: 36px; overflow: hidden; isolation: isolate;
+    background: #0a0910;
+  }
+  .blob { position: absolute; border-radius: 50%; filter: blur(80px); opacity: 0.75; z-index: -1; }
+  .b1 { width: 520px; height: 520px; left: -140px; top: -220px; background: #8b5cff; }
+  .b2 { width: 460px; height: 460px; right: -120px; top: -160px; background: #ff5c8a; opacity: 0.55; }
+  .b3 { width: 420px; height: 420px; right: 260px; bottom: -300px; background: #2ee6c5; opacity: 0.45; }
+  .b4 { width: 300px; height: 300px; left: 380px; bottom: -240px; background: #ffb547; opacity: 0.4; }
+  .grain { position: absolute; inset: 0; z-index: -1; background: radial-gradient(120% 120% at 50% 0%, transparent 40%, rgba(0,0,0,.55)); }
+  .row { position: absolute; left: 96px; top: 50%; translate: 0 -50%; display: flex; align-items: center; gap: 44px; }
+  svg { width: 190px; height: 190px; overflow: visible; filter: drop-shadow(0 0 40px rgba(139, 92, 255, 0.6)); }
+  .shards path { mix-blend-mode: screen; stroke-linejoin: round; stroke-width: 9; }
+  .shards { isolation: isolate; }
+  .word { font: 800 132px/0.9 'Bricolage Grotesque Variable', sans-serif; letter-spacing: -0.055em; color: #f6f5fb; }
+  .tag { margin-top: 18px; font: 650 22px 'Inter Variable', sans-serif; letter-spacing: 0.28em; text-transform: uppercase; color: rgba(246, 245, 251, 0.62); }
+  .chips { position: absolute; right: 80px; bottom: 56px; display: flex; gap: 10px; }
+  .chip { font: 600 17px 'Inter Variable', sans-serif; color: rgba(255,255,255,.88); padding: 10px 18px; border-radius: 999px; background: rgba(255,255,255,.08); box-shadow: inset 0 0 0 1px rgba(255,255,255,.12); }
+</style>
+</head>
+<body>
+  <div class="card">
+    <div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div><div class="blob b4"></div>
+    <div class="grain"></div>
+    <div class="row">
+      <svg viewBox="0 0 100 100" aria-hidden="true">
+        <defs>
+          <linearGradient id="g1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#9D6BFF" /><stop offset="1" stop-color="#6A3DF0" /></linearGradient>
+          <linearGradient id="g2" x1="1" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FF7A9E" /><stop offset="1" stop-color="#FF4F6E" /></linearGradient>
+          <linearGradient id="g3" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#21D8B8" /><stop offset="1" stop-color="#FFC15C" /></linearGradient>
+        </defs>
+        <g class="shards">
+          <path d="M50 18 L77.7 66 L22.3 66 Z" fill="url(#g1)" stroke="url(#g1)" />
+          <path d="M50 18 L77.7 66 L22.3 66 Z" fill="url(#g2)" stroke="url(#g2)" transform="rotate(40 50 50)" />
+          <path d="M50 18 L77.7 66 L22.3 66 Z" fill="url(#g3)" stroke="url(#g3)" transform="rotate(80 50 50)" />
+        </g>
+      </svg>
+      <div>
+        <div class="word">kaleido</div>
+        <div class="tag">Music in full colour</div>
+      </div>
+    </div>
+    <div class="chips"><span class="chip">Synced lyrics</span><span class="chip">Your YouTube Music library</span><span class="chip">Windows</span></div>
+  </div>
+</body>
+</html>

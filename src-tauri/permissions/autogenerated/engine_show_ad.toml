@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-engine-show-ad"
+description = "Enables the engine_show_ad command without any pre-configured scope."
+commands.allow = ["engine_show_ad"]
+
+[[permission]]
+identifier = "deny-engine-show-ad"
+description = "Denies the engine_show_ad command without any pre-configured scope."
+commands.deny = ["engine_show_ad"]

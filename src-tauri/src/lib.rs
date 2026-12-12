@@ -1,0 +1,154 @@
+mod diag;
+mod engine;
+mod inject;
+mod media_keys;
+mod media_session;
+mod player;
+mod tray;
+mod updates;
+
+use tauri::{
+    utils::config::BackgroundThrottlingPolicy, AppHandle, Manager, WebviewUrl,
+    WebviewWindowBuilder, WindowEvent,
+};
+use tauri_plugin_window_state::{AppHandleExt, StateFlags};
+
+pub const APP_NAME: &str = "Kaleido";
+
+/// Our own interface (Svelte, bundled).
+pub const UI: &str = "ui";
+/// Hidden music.youtube.com: playback, account and data source.
+pub const ENGINE: &str = "engine";
+
+/// Visibility is left out on purpose: quitting from the tray while hidden
+/// must not make the next launch start hidden.
+pub(crate) fn window_state_flags() -> StateFlags {
+    StateFlags::SIZE | StateFlags::POSITION | StateFlags::MAXIMIZED
+}
+
+pub fn show_ui(app: &AppHandle) {
+    if let Some(w) = app.get_webview_window(UI) {
+        let _ = w.unminimize();
+        let _ = w.show();
+        let _ = w.set_focus();
+    }
+}
+
+pub fn toggle_ui(app: &AppHandle) {
+    if let Some(w) = app.get_webview_window(UI) {
+        let visible = w.is_visible().unwrap_or(false);
+        let minimized = w.is_minimized().unwrap_or(false);
+        if visible && !minimized {
+            let _ = w.hide();
+        } else {
+            show_ui(app);
+        }
+    }
+}
+
+pub fn quit(app: &AppHandle) {
+    let _ = app.save_window_state(window_state_flags());
+    app.exit(0);
+}
+
+#[tauri::command]
+fn get_user_css(app: AppHandle) -> String {
+    inject::read_user_css(&app)
+}
+
+/// The UI reports what is playing so the tray can show it.
+#[tauri::command]
+async fn now_playing(app: AppHandle, track: player::Track) {
+    tray::update(&app, &track);
+    let handle = app.clone();
+    let _ = app.run_on_main_thread(move || media_session::update(&handle, &track));
+}
+
+pub fn run() {
+    tauri::Builder::default()
+        // Must be first: a second launch just focuses the running instance.
+        .plugin(tauri_plugin_single_instance::init(|app, _argv, _cwd| show_ui(app)))
+        .plugin(
+            tauri_plugin_window_state::Builder::default()
+                .with_state_flags(window_state_flags())
+                .with_denylist(&[ENGINE])
+                .build(),
+        )
+        .plugin(media_keys::plugin())
+        .plugin(tauri_plugin_updater::Builder::new().build())
+        .manage(engine::EngineState::default())
+        .manage(updates::Pending::default())
+        .invoke_handler(tauri::generate_handler![
+            get_user_css,
+            now_playing,
+            updates::update_check,
+            updates::update_install,
+            diag::diag_log,
+            engine::engine_call,
+            engine::engine_status,
+            engine::engine_show_login,
+            engine::engine_show_ad,
+            engine::engine_reload,
+            engine::engine_show_window,
+            engine::engine_ad_done,
+            engine::engine_ready,
+            engine::engine_reply,
+            engine::engine_state,
+        ])
+        .setup(|app| {
+            let handle = &app.handle().clone();
+            diag::reset(handle);
+            inject::ensure_user_css(handle);
+
+            WebviewWindowBuilder::new(handle, UI, WebviewUrl::App("index.html".into()))
+                .title(APP_NAME)
+                .inner_size(1280.0, 820.0)
+                .min_inner_size(720.0, 500.0)
+                .decorations(false)
+                .shadow(true)
+                .additional_browser_args(media_session::BROWSER_ARGS)
+                .build()?;
+
+            WebviewWindowBuilder::new(
+                handle,
+                ENGINE,
+                WebviewUrl::External("https://music.youtube.com/".parse().unwrap()),
+            )
+            .title(engine::LOGIN_TITLE)
+            .inner_size(520.0, 760.0)
+            .visible(false)
+            .skip_taskbar(true)
+            .background_throttling(BackgroundThrottlingPolicy::Disabled)
+            .additional_browser_args(media_session::BROWSER_ARGS)
+            .initialization_script(&inject::engine_script())
+            .on_page_load(|w, p| {
+                diag::log(w.app_handle(), "engine", &format!("page {:?}: {}", p.event(), p.url()));
+                if matches!(p.event(), tauri::webview::PageLoadEvent::Finished) {
+                    engine::page_loaded(w.app_handle(), p.url());
+                }
+            })
+            .build()?;
+
+            tray::create(handle)?;
+            // Windows routes media keys to Kaleido's media controls; grab them
+            // directly only if those couldn't be registered.
+            if !media_session::init(handle) {
+                media_keys::register(handle);
+            }
+            engine::start_watchdog(handle);
+            Ok(())
+        })
+        // Closing either window hides it; Quit lives in the tray menu.
+        .on_window_event(|window, event| {
+            if let WindowEvent::CloseRequested { api, .. } = event {
+                api.prevent_close();
+                if window.label() == ENGINE {
+                    engine::engine_window_closed(window.app_handle());
+                } else {
+                    let _ = window.hide();
+                }
+            }
+        })
+        .run(tauri::generate_context!())
+        .expect("error while running Kaleido");
+}
