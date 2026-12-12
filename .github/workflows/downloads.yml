@@ -1,0 +1,41 @@
+# Counts installer downloads (.exe and .exe.sig) across every release, for the
+# badge in the README. GitHub's own total also counts latest.json, which every
+# copy of Kaleido reads when it checks for updates.
+#
+# The number goes into downloads.json on the "badges" branch, which holds
+# nothing else.
+name: Download count
+
+on:
+  schedule:
+    - cron: '17 */6 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency: download-count
+
+jobs:
+  count:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Count and save
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          counts=$(gh api --paginate "repos/$REPO/releases?per_page=100" \
+            --jq '.[].assets[] | select(.name | test("\\.exe(\\.sig)?$")) | .download_count')
+          total=$(awk '{ s += $1 } END { print s + 0 }' <<< "$counts")
+          echo "Downloads: $total"
+
+          mkdir badge && cd badge
+          printf '{"schemaVersion":1,"label":"downloads","message":"%s"}\n' "$total" > downloads.json
+          git init -q -b badges
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add downloads.json
+          git commit -q -m "Downloads: $total"
+          git push -q --force "https://x-access-token:$GH_TOKEN@github.com/$REPO.git" badges
