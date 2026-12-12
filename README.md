@@ -4,7 +4,7 @@
 
 <p align="center">
   <a href="https://github.com/n26rrr/kaleido/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/n26rrr/kaleido?style=flat-square&labelColor=0b0b0d&color=2a2a30&label=latest&display_name=release" /></a>
-  <a href="https://github.com/n26rrr/kaleido/releases"><img alt="Downloads" src="https://img.shields.io/github/downloads/n26rrr/kaleido/total?style=flat-square&labelColor=0b0b0d&color=2a2a30" /></a>
+  <a href="https://github.com/n26rrr/kaleido/releases"><img alt="Downloads" src="https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fn26rrr%2Fkaleido%2Fbadges%2Fdownloads.json&style=flat-square&labelColor=0b0b0d&color=2a2a30" /></a>
   <img alt="Windows 10 and 11" src="https://img.shields.io/badge/Windows-10%20%7C%2011-2a2a30?style=flat-square&labelColor=0b0b0d" />
 </p>
 
