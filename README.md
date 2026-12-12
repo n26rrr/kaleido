@@ -1,5 +1,5 @@
 <p align="center">
-  <a href="https://github.com/n26rrr/kaleido/releases/latest"><img src="docs/banner.png" alt="Kaleido. Your YouTube Music, in full colour. A fast, good-looking music player for Windows." width="100%" /></a>
+  <a href="https://github.com/n26rrr/kaleido/releases/latest"><img src="docs/banner.png" alt="Kaleido. A fast, good-looking YouTube Music player for Windows." width="100%" /></a>
 </p>
 
 <p align="center">
