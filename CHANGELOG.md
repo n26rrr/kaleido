@@ -2,19 +2,6 @@
 
 Every big Kaleido release is named after an iconic album. The small ones are bonus tracks.
 
-## Graduation · 0.5.2 (2026-12-12)
-
-A quick encore, because one bug refused to leave the stage.
-
-### ✨ New stuff
-
-- **Kaleido is open source, officially.** It now has an MIT license, plus short and readable privacy and code signing policies.
-- **The slogan has left the building.** It's gone from the installer details too.
-
-### 🐛 Bugs squashed
-
-- **Video to Song without the rewind.** Switching between **Song** and **Video** often threw you back to the start. Now you stay where you were, even when one is longer than the other.
-
 ## Graduation · 0.5.1 (2026-12-12)
 
 The bonus track. Graduation had a few notes out of tune, so we went back to the studio, and came out with some new toys too.
