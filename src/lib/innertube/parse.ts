@@ -3,7 +3,7 @@
 // its response shapes, this is the only file that should need editing.
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import type {
-  ArtistPage, Card, CardKind, Collection, HomeFeed, PlainLyrics, QueueResult, Ref, SearchResults, Shelf, Track,
+  Account, ArtistPage, Card, CardKind, Collection, HomeFeed, PlainLyrics, QueueResult, Ref, SearchResults, Shelf, Track,
 } from './models';
 
 // ---------------------------------------------------------------- helpers
@@ -90,7 +90,8 @@ function cardKind(pt: string | undefined, subtitle: string): CardKind {
   }
 }
 
-const isVideoType = (t?: string) => t === 'MUSIC_VIDEO_TYPE_OMV' || t === 'MUSIC_VIDEO_TYPE_UGC';
+const isOfficial = (t?: string) => t === 'MUSIC_VIDEO_TYPE_OMV' || t === 'MUSIC_VIDEO_TYPE_OFFICIAL_SOURCE_MUSIC';
+const isVideoType = (t?: string) => isOfficial(t) || t === 'MUSIC_VIDEO_TYPE_UGC';
 
 // ---------------------------------------------------------------- items
 
@@ -127,6 +128,7 @@ export function parseListItem(r: any, ctx: ItemCtx = {}): { track?: Track; card?
         duration,
         thumb,
         isVideo: meta.typeLabel === 'Video' || meta.typeLabel === 'Episode' || isVideoType(vType),
+        official: isOfficial(vType) || undefined,
         plays: meta.plays,
       },
     };
@@ -166,7 +168,7 @@ export function parseTwoRow(r: any): Card | undefined {
       title,
       subtitle,
       thumb,
-      track: { videoId: we.videoId, title, artists: meta.artists, album: meta.album, thumb, isVideo, plays: meta.plays },
+      track: { videoId: we.videoId, title, artists: meta.artists, album: meta.album, thumb, isVideo, official: isOfficial(musicVideoType(we)) || undefined, plays: meta.plays },
     };
   }
   if (!be) return undefined;
@@ -244,8 +246,11 @@ export function parseSearch(j: any): SearchResults {
       const tracks = parseShelfItems(card.contents).tracks;
       if (we?.videoId) {
         const meta = refsFromRuns(card.subtitle?.runs || []);
-        out.top = { kind: 'song', title, subtitle, thumb, tracks,
-          track: { videoId: we.videoId, title, artists: meta.artists, album: meta.album, thumb } };
+        const vType = musicVideoType(we);
+        const isVideo = meta.typeLabel === 'Video' || isVideoType(vType);
+        out.top = { kind: isVideo ? 'video' : 'song', title, subtitle, thumb, tracks,
+          track: { videoId: we.videoId, title, artists: meta.artists, album: meta.album, duration: meta.duration, thumb,
+            isVideo, official: isOfficial(vType) || undefined } };
       } else {
         out.top = { kind: cardKind(pageType(be), subtitle.replace(/^\w+ • /, '')), title,
           subtitle: subtitle.replace(/^(Artist|Album|Playlist) • /, ''), thumb, browseId: be?.browseId, tracks };
@@ -341,6 +346,27 @@ export function parseArtist(j: any, id: string): ArtistPage {
   };
 }
 
+function parsePanelVideo(v: any): Track | undefined {
+  if (!v?.videoId) return undefined;
+  const meta = refsFromRuns(v.longBylineText?.runs ?? v.shortBylineText?.runs ?? []);
+  if (!meta.album) {
+    // "Artist • Album • Year" without links: second segment is the album.
+    const parts = text(v.longBylineText).split(' • ');
+    if (parts.length >= 3) meta.album = { name: parts[1] };
+  }
+  const vType = musicVideoType(v.navigationEndpoint?.watchEndpoint);
+  return {
+    videoId: v.videoId,
+    title: text(v.title),
+    artists: meta.artists,
+    album: meta.album,
+    duration: parseDuration(text(v.lengthText)),
+    thumb: bestThumb(v),
+    isVideo: isVideoType(vType),
+    official: isOfficial(vType) || undefined,
+  };
+}
+
 /** `next` endpoint → the up-next queue (radio/mix/playlist) and the lyrics browse id. */
 export function parseNext(j: any): QueueResult {
   const tabs: any[] =
@@ -349,24 +375,13 @@ export function parseNext(j: any): QueueResult {
     ?? j?.continuationContents?.playlistPanelContinuation;
   const tracks: Track[] = [];
   for (const it of panel?.contents ?? []) {
-    const v = it.playlistPanelVideoRenderer ?? it.playlistPanelVideoWrapperRenderer?.primaryRenderer?.playlistPanelVideoRenderer;
-    if (!v?.videoId) continue;
-    const runs: any[] = v.longBylineText?.runs ?? v.shortBylineText?.runs ?? [];
-    const meta = refsFromRuns(runs);
-    if (!meta.album) {
-      // "Artist • Album • Year" without links: second segment is the album.
-      const parts = text(v.longBylineText).split(' • ');
-      if (parts.length >= 3) meta.album = { name: parts[1] };
-    }
-    tracks.push({
-      videoId: v.videoId,
-      title: text(v.title),
-      artists: meta.artists,
-      album: meta.album,
-      duration: parseDuration(text(v.lengthText)),
-      thumb: bestThumb(v),
-      isVideo: isVideoType(musicVideoType(v.navigationEndpoint?.watchEndpoint)),
-    });
+    const wrap = it.playlistPanelVideoWrapperRenderer;
+    const track = parsePanelVideo(it.playlistPanelVideoRenderer ?? wrap?.primaryRenderer?.playlistPanelVideoRenderer);
+    if (!track) continue;
+    // Signed in, songs come paired with their music video.
+    const other = parsePanelVideo(wrap?.counterpart?.[0]?.counterpartRenderer?.playlistPanelVideoRenderer);
+    if (other?.isVideo && !track.isVideo) track.video = other;
+    tracks.push(track);
   }
   const lyricsTab = tabs.find((t) => pageType(t.tabRenderer?.endpoint?.browseEndpoint) === 'MUSIC_PAGE_TYPE_TRACK_LYRICS');
   return {
@@ -393,4 +408,15 @@ export function parseLibrary(j: any): Card[] {
     cards.push(...c);
   }
   return cards;
+}
+
+/** Account menu → who is signed in. */
+export function parseAccount(j: any): Account | undefined {
+  const h = j?.actions?.[0]?.openPopupAction?.popup?.multiPageMenuRenderer?.header?.activeAccountHeaderRenderer;
+  if (!h) return undefined;
+  return {
+    name: text(h.accountName),
+    detail: text(h.email) || text(h.channelHandle),
+    photo: h.accountPhoto?.thumbnails?.at(-1)?.url ?? '',
+  };
 }

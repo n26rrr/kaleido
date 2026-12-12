@@ -37,7 +37,7 @@
   input::-webkit-slider-runnable-track {
     height: 5px;
     border-radius: 5px;
-    background: linear-gradient(90deg, var(--accent), var(--accent-2) var(--pct), rgba(255, 255, 255, 0.16) var(--pct));
+    background: linear-gradient(90deg, var(--accent), var(--accent-2) var(--pct), rgb(var(--tint) / 0.16) var(--pct));
     transition: height 0.15s;
   }
   input:hover::-webkit-slider-runnable-track { height: 7px; }
@@ -47,7 +47,7 @@
     height: 14px;
     margin-top: -4.5px;
     border-radius: 50%;
-    background: #fff;
+    background: var(--knob);
     box-shadow: 0 2px 10px rgba(0, 0, 0, 0.5);
     transform: scale(0);
     transition: transform 0.2s var(--spring);

@@ -40,8 +40,8 @@
     border-radius: 50%;
     display: grid;
     place-items: center;
-    background: #fff;
-    color: #0b0b12;
+    background: var(--knob);
+    color: var(--knob-ink);
     box-shadow: 0 8px 26px -8px color-mix(in srgb, var(--accent) 80%, black);
     transition: transform 0.25s var(--spring), background 0.3s;
   }

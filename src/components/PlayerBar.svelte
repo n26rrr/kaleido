@@ -17,21 +17,23 @@
   }
 </script>
 
-<footer class="bar" class:empty={!t}>
+<footer class="bar" class:empty={!t} class:ad={player.ad}>
   <div class="left">
     {#if t}
       <button class="art" aria-label="Open Now Playing" onclick={() => (ui.nowPlaying = !ui.nowPlaying)}>
-        <Artwork src={t.thumb} size={160} radius="14px" />
+        <Artwork src={t.thumb} size={160} radius="var(--r-item)" />
         <span class="expand"><ChevronDown size={18} style="transform: rotate(180deg)" /></span>
       </button>
       <div class="meta">
         <div class="title">{t.title}</div>
         <div class="artists">
+          {#if player.ad}<span class="after">Plays after the ad</span>{:else}
           {#each t.artists as a, i}
             <button class="link" onclick={() => openArtist(a)}>{a.name}</button>{i < t.artists.length - 1 ? ', ' : ''}
           {/each}
           {#if t.album?.id}
             <span class="dot">·</span><button class="link" onclick={() => nav.go({ name: 'collection', id: t.album!.id! })}>{t.album.name}</button>
+          {/if}
           {/if}
         </div>
       </div>
@@ -75,16 +77,17 @@
     grid-template-columns: minmax(220px, 1fr) minmax(360px, 1.3fr) minmax(220px, 1fr);
     align-items: center;
     gap: 20px;
-    border-radius: 26px;
-    background: color-mix(in srgb, var(--accent-deep) 55%, rgba(16, 16, 24, 0.82));
+    border-radius: var(--r-panel);
+    background: var(--bar);
     backdrop-filter: blur(28px) saturate(160%);
-    box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.07), 0 24px 60px -20px rgba(0, 0, 0, 0.8);
+    box-shadow: 0 0 0 1px rgb(var(--tint) / 0.07), 0 24px 60px -20px rgba(0, 0, 0, 0.8);
   }
+  .bar.ad { box-shadow: 0 0 0 1.5px rgb(255 197 51 / 0.5), 0 24px 60px -20px rgba(0, 0, 0, 0.8); }
   .left { display: flex; align-items: center; gap: 14px; min-width: 0; }
-  .art { position: relative; width: 60px; flex: none; border-radius: 14px; box-shadow: 0 8px 24px -8px rgba(0,0,0,.7); }
+  .art { position: relative; width: 60px; flex: none; border-radius: var(--r-item); box-shadow: 0 8px 24px -8px rgba(0,0,0,.7); }
   .expand {
-    position: absolute; inset: 0; display: grid; place-items: center; border-radius: 14px;
-    background: rgba(0, 0, 0, 0.45); opacity: 0; transition: opacity 0.15s;
+    position: absolute; inset: 0; display: grid; place-items: center; border-radius: var(--r-item);
+    background: rgba(0, 0, 0, 0.45); opacity: 0; transition: opacity 0.15s; color: #fff;
   }
   .art:hover .expand { opacity: 1; }
   .meta { min-width: 0; }

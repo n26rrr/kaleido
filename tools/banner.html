@@ -1,55 +1,71 @@
 <!DOCTYPE html>
-<!-- README banner. Render: tools/make-banner.ps1 (headless Edge) -> docs/banner.png -->
+<!-- README artwork. tools/make-banner.ps1 renders each section on its own:
+     banner.html#banner -> docs/banner.png, banner.html#themes -> docs/themes.png.
+     Uses the pictures in docs/screenshots. The name comes from docs/brand. -->
 <html>
 <head>
 <meta charset="utf-8" />
 <style>
   @font-face { font-family: 'Bricolage Grotesque Variable'; font-weight: 200 800; src: url('../node_modules/@fontsource-variable/bricolage-grotesque/files/bricolage-grotesque-latin-wght-normal.woff2') format('woff2'); }
   @font-face { font-family: 'Inter Variable'; font-weight: 100 900; src: url('../node_modules/@fontsource-variable/inter/files/inter-latin-wght-normal.woff2') format('woff2'); }
-  html, body { margin: 0; width: 1280px; height: 400px; overflow: hidden; background: transparent; }
-  .card {
-    position: absolute; inset: 0; border-radius: 36px; overflow: hidden; isolation: isolate;
-    background: #0a0910;
+  html, body { margin: 0; overflow: hidden; background: transparent; }
+  section { display: none; position: absolute; left: 0; top: 0; overflow: hidden; isolation: isolate; border-radius: 32px; }
+  section:target { display: block; }
+
+  #banner {
+    width: 1280px; height: 620px; color: #fff;
+    background:
+      radial-gradient(60% 80% at 100% 100%, rgba(255, 156, 92, 0.95), transparent 70%),
+      radial-gradient(55% 70% at 55% 105%, rgba(236, 72, 128, 0.9), transparent 72%),
+      radial-gradient(60% 90% at 100% 0%, rgba(120, 58, 190, 0.9), transparent 70%),
+      linear-gradient(160deg, #170a33 0%, #3a1560 45%, #7c2479 100%);
   }
-  .blob { position: absolute; border-radius: 50%; filter: blur(80px); opacity: 0.75; z-index: -1; }
-  .b1 { width: 520px; height: 520px; left: -140px; top: -220px; background: #8b5cff; }
-  .b2 { width: 460px; height: 460px; right: -120px; top: -160px; background: #ff5c8a; opacity: 0.55; }
-  .b3 { width: 420px; height: 420px; right: 260px; bottom: -300px; background: #2ee6c5; opacity: 0.45; }
-  .b4 { width: 300px; height: 300px; left: 380px; bottom: -240px; background: #ffb547; opacity: 0.4; }
-  .grain { position: absolute; inset: 0; z-index: -1; background: radial-gradient(120% 120% at 50% 0%, transparent 40%, rgba(0,0,0,.55)); }
-  .row { position: absolute; left: 96px; top: 50%; translate: 0 -50%; display: flex; align-items: center; gap: 44px; }
-  svg { width: 190px; height: 190px; overflow: visible; filter: drop-shadow(0 0 40px rgba(139, 92, 255, 0.6)); }
-  .shards path { mix-blend-mode: screen; stroke-linejoin: round; stroke-width: 9; }
-  .shards { isolation: isolate; }
-  .word { font: 800 132px/0.9 'Bricolage Grotesque Variable', sans-serif; letter-spacing: -0.055em; color: #f6f5fb; }
-  .tag { margin-top: 18px; font: 650 22px 'Inter Variable', sans-serif; letter-spacing: 0.28em; text-transform: uppercase; color: rgba(246, 245, 251, 0.62); }
-  .chips { position: absolute; right: 80px; bottom: 56px; display: flex; gap: 10px; }
-  .chip { font: 600 17px 'Inter Variable', sans-serif; color: rgba(255,255,255,.88); padding: 10px 18px; border-radius: 999px; background: rgba(255,255,255,.08); box-shadow: inset 0 0 0 1px rgba(255,255,255,.12); }
+  .eq { position: absolute; left: 0; right: 0; bottom: 0; height: 170px; display: flex; align-items: flex-end; gap: 10px; padding: 0 30px; z-index: -1; opacity: 0.13; }
+  .eq i { flex: 1; border-radius: 12px 12px 0 0; background: linear-gradient(#fff, rgba(255, 255, 255, 0.1)); }
+  .word { position: absolute; left: 68px; top: 138px; width: 500px; }
+  .tag { position: absolute; left: 72px; top: 296px; font: 600 31px/1.28 'Inter Variable'; letter-spacing: -0.02em; color: rgba(255, 255, 255, 0.92); }
+  .sub { position: absolute; left: 72px; top: 394px; font: 500 18px 'Inter Variable'; color: rgba(255, 255, 255, 0.66); }
+  .stage { position: absolute; left: 610px; top: 0; width: 900px; height: 620px; perspective: 2000px; }
+  .win { position: absolute; width: 860px; border-radius: 16px; box-shadow: 0 60px 90px -20px rgba(10, 0, 30, 0.75), 0 0 0 1px rgba(255, 255, 255, 0.14); }
+  .w1 { left: 96px; top: -86px; transform: rotateY(-20deg) rotateX(9deg) rotateZ(3deg); opacity: 0.96; }
+  .w2 { left: 6px; top: 176px; transform: rotateY(-20deg) rotateX(9deg) rotateZ(3deg); }
+
+  #themes { width: 1280px; height: 800px; background: #000; }
+  .slice { position: absolute; inset: 0; background-size: 1280px 800px; }
+  .name { position: absolute; top: 590px; transform: translateX(-50%); padding: 8px 15px; border-radius: 99px; font: 650 16px 'Inter Variable'; color: #fff; background: #0b0b0d; box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.16); white-space: nowrap; }
 </style>
 </head>
 <body>
-  <div class="card">
-    <div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div><div class="blob b4"></div>
-    <div class="grain"></div>
-    <div class="row">
-      <svg viewBox="0 0 100 100" aria-hidden="true">
-        <defs>
-          <linearGradient id="g1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#9D6BFF" /><stop offset="1" stop-color="#6A3DF0" /></linearGradient>
-          <linearGradient id="g2" x1="1" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FF7A9E" /><stop offset="1" stop-color="#FF4F6E" /></linearGradient>
-          <linearGradient id="g3" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#21D8B8" /><stop offset="1" stop-color="#FFC15C" /></linearGradient>
-        </defs>
-        <g class="shards">
-          <path d="M50 18 L77.7 66 L22.3 66 Z" fill="url(#g1)" stroke="url(#g1)" />
-          <path d="M50 18 L77.7 66 L22.3 66 Z" fill="url(#g2)" stroke="url(#g2)" transform="rotate(40 50 50)" />
-          <path d="M50 18 L77.7 66 L22.3 66 Z" fill="url(#g3)" stroke="url(#g3)" transform="rotate(80 50 50)" />
-        </g>
-      </svg>
-      <div>
-        <div class="word">kaleido</div>
-        <div class="tag">Music in full colour</div>
-      </div>
-    </div>
-    <div class="chips"><span class="chip">Synced lyrics</span><span class="chip">Your YouTube Music library</span><span class="chip">Windows</span></div>
-  </div>
+  <section id="banner">
+    <div class="eq"></div>
+    <div class="stage"><img class="win w1" src="../docs/screenshots/album.png" /><img class="win w2" src="../docs/screenshots/now-playing.png" /></div>
+    <img class="word" src="../docs/brand/kaleido-white.svg" />
+    <div class="tag">Your YouTube Music,<br />in full colour.</div>
+    <div class="sub">A fast, good-looking music player for Windows</div>
+  </section>
+  <section id="themes"></section>
+  <script>
+    const eq = document.querySelector('.eq');
+    for (let i = 0; i < 44; i++) {
+      const h = 22 + 70 * Math.abs(Math.sin(i * 0.42) * Math.cos(i * 0.17 + 0.6)) + 12 * Math.abs(Math.sin(i * 1.9));
+      eq.insertAdjacentHTML('beforeend', `<i style="height:${Math.min(100, h)}%"></i>`);
+    }
+    // One window, cut into slanted strips: one per theme.
+    const themes = ['kaleido', 'daylight', 'synthwave', 'midnight', 'aurora', 'vinyl', 'terminal'];
+    const box = document.getElementById('themes');
+    const lean = 130, unit = (1280 + lean) / 7;
+    // Uneven, so the album title stays in one typeface.
+    const widths = [1, 1, 1, 1, 1.25, 0.95, 0.8].map((v) => v * unit);
+    const starts = widths.map((_, i) => widths.slice(0, i).reduce((a, c) => a + c, 0));
+    themes.forEach((t, i) => {
+      const a = starts[i], b = a + widths[i];
+      const pts = `${a}px 0, ${b - 3}px 0, ${b - 3 - lean}px 800px, ${a - lean}px 800px`;
+      box.insertAdjacentHTML('beforeend', `<div class="slice" style="background-image:url(../docs/screenshots/theme-${t}.jpg);clip-path:polygon(${pts})"></div>`);
+    });
+    themes.forEach((t, i) => {
+      const x = Math.min(1218, Math.max(62, starts[i] + widths[i] / 2 - lean * 0.6));
+      box.insertAdjacentHTML('beforeend', `<span class="name" style="left:${x}px">${t[0].toUpperCase() + t.slice(1)}</span>`);
+    });
+  </script>
 </body>
 </html>

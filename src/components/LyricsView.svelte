@@ -4,6 +4,7 @@
   import type { Track } from '../lib/innertube/models';
   import { activeIndex, fetchLyrics, splitLyric, wordFill, type LyricParts, type Lyrics } from '../lib/lyrics';
   import { player } from '../lib/player/player.svelte';
+  import { settings } from '../lib/settings.svelte';
 
   let lyrics = $state<Lyrics | null>(null);
   let status = $state<'loading' | 'ok' | 'none'>('loading');
@@ -84,11 +85,12 @@
   function fill(i: number, w: LyricParts['main'][number], parts: LyricParts): number {
     if (i < active) return 1;
     if (i > active) return 0;
+    if (!settings.lyricsKaraoke) return 1;
     return wordFill(w, progress, parts.total);
   }
 </script>
 
-<div class="lyrics" bind:this={box} onwheel={() => (userScrollAt = Date.now())}>
+<div class="lyrics size-{settings.lyricsSize}" bind:this={box} onwheel={() => (userScrollAt = Date.now())}>
   {#if status === 'loading'}
     <div class="loading">
       {#each [70, 52, 84, 60, 44] as w}<div class="skeleton" style:width="{w}%"></div>{/each}
@@ -146,6 +148,9 @@
     mask-image: linear-gradient(180deg, transparent, #000 14%, #000 80%, transparent);
     scrollbar-width: none;
   }
+  .lyrics { --scale: 1; }
+  .size-s { --scale: 0.78; }
+  .size-l { --scale: 1.25; }
   .lyrics::-webkit-scrollbar { display: none; }
   .pad { height: 34vh; }
   .line {
@@ -153,7 +158,7 @@
     text-align: left;
     width: 100%;
     font-family: var(--font-display);
-    font-size: clamp(26px, 2.6vw, 42px);
+    font-size: calc(clamp(26px, 2.6vw, 42px) * var(--scale));
     font-weight: 800;
     line-height: 1.18;
     letter-spacing: -0.02em;
@@ -198,7 +203,7 @@
   .active .dots { color: #fff; }
   .plain {
     font-family: var(--font-display);
-    font-size: clamp(22px, 2vw, 30px);
+    font-size: calc(clamp(22px, 2vw, 30px) * var(--scale));
     font-weight: 700;
     line-height: 1.45;
     padding: 12vh 0 4vh;

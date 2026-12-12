@@ -52,9 +52,9 @@
     inset: 0;
     z-index: -1;
     background:
-      radial-gradient(70% 90% at 15% 10%, color-mix(in srgb, var(--h1) 75%, transparent), transparent 70%),
-      radial-gradient(60% 80% at 85% 0%, color-mix(in srgb, var(--h2) 60%, transparent), transparent 70%),
-      linear-gradient(180deg, color-mix(in srgb, var(--h3) 90%, transparent), transparent);
+      radial-gradient(70% 90% at 15% 10%, color-mix(in srgb, var(--h1) var(--hero-glow), transparent), transparent 70%),
+      radial-gradient(60% 80% at 85% 0%, color-mix(in srgb, var(--h2) calc(var(--hero-glow) * 0.8), transparent), transparent 70%),
+      linear-gradient(180deg, color-mix(in srgb, var(--h3) var(--hero-deep), transparent), transparent);
     mask-image: linear-gradient(180deg, #000 55%, transparent);
     transition: background 0.8s;
   }
@@ -73,7 +73,7 @@
     font-weight: 750;
     letter-spacing: 0.16em;
     text-transform: uppercase;
-    color: rgba(255, 255, 255, 0.85);
+    color: color-mix(in srgb, var(--hero-text) 85%, transparent);
   }
   h1 {
     font-weight: 800;
@@ -81,14 +81,14 @@
     margin: 10px 0 16px;
     letter-spacing: -0.035em;
     text-wrap: balance;
-    text-shadow: 0 6px 40px rgba(0, 0, 0, 0.3);
+    text-shadow: var(--hero-shadow);
   }
   /* Sized from the page width (container "page" = <main>), so titles fit any window. */
   h1 { overflow-wrap: break-word; hyphens: auto; }
   h1.xxxl { font-size: clamp(36px, 8.2cqi, 112px); }
   h1.xxl { font-size: clamp(30px, 6.2cqi, 84px); }
   h1.xl { font-size: clamp(26px, 4.4cqi, 58px); }
-  .meta { color: rgba(255, 255, 255, 0.82); font-size: 15px; display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; }
+  .meta { color: color-mix(in srgb, var(--hero-text) 82%, transparent); font-size: 15px; display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; }
   .actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 24px; align-items: center; }
   @container page (max-width: 760px) {
     .hero { gap: 22px; padding-top: calc(var(--topbar-h) + 28px); padding-bottom: 24px; }

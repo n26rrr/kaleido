@@ -20,6 +20,7 @@
     border-radius: var(--r-lg);
     background: linear-gradient(140deg, color-mix(in srgb, var(--accent) 40%, #15131f), color-mix(in srgb, var(--accent-2) 45%, #15131f));
     isolation: isolate;
+    color: #fff;
   }
   .blob {
     position: absolute; width: 160px; height: 160px; right: -50px; top: -60px; z-index: -1;

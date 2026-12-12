@@ -12,6 +12,10 @@ export interface Track {
   duration?: number;
   thumb: string;
   isVideo?: boolean;
+  /** An official music video, rather than someone's upload. */
+  official?: boolean;
+  /** This song's music video, when YouTube Music pairs them (signed in). */
+  video?: Track;
   plays?: string;
 }
 
@@ -79,6 +83,13 @@ export interface QueueResult {
   playlistId?: string;
   lyricsId?: string;
   continuation?: string;
+}
+
+export interface Account {
+  name: string;
+  /** Email or @handle, as YouTube shows it. */
+  detail: string;
+  photo: string;
 }
 
 export interface PlainLyrics {

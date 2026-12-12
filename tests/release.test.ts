@@ -1,0 +1,25 @@
+import { readFileSync } from 'node:fs';
+import { describe, expect, it } from 'vitest';
+import { nameFromNotes, releaseLabel } from '../src/lib/release';
+
+const read = (f: string) => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8');
+
+describe('release names', () => {
+  it('reads the name from the release notes', () => {
+    expect(nameFromNotes('## Encore\n\nDownload **Kaleido**')).toBe('Encore');
+    expect(releaseLabel('0.6.0', '## Encore\r\n\r\nDownload')).toBe('Encore (0.6.0)');
+  });
+
+  it('falls back to the number', () => {
+    for (const notes of [undefined, null, '', 'Download it.\n\n## Encore']) expect(releaseLabel('0.6.0', notes)).toBe('0.6.0');
+  });
+
+  // Stops a release going out with last time's name or number.
+  it('has the same name and number everywhere', () => {
+    const { version, codename } = JSON.parse(read('package.json'));
+    expect(read('CHANGELOG.md').match(/^## .+$/m)?.[0]).toContain(`## ${codename} · ${version} (`);
+    expect(JSON.parse(read('src-tauri/tauri.conf.json')).version).toBe(version);
+    expect(read('src-tauri/Cargo.toml')).toContain(`\nversion = "${version}"`);
+    expect(read('CHANGELOG.md').split(`## ${codename} `).length).toBe(2);
+  });
+});

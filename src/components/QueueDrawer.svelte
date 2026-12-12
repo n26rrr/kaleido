@@ -8,7 +8,7 @@
   const upcoming = $derived(player.order.slice(player.pos + 1));
 </script>
 
-<aside class="drawer" transition:fly={{ x: 380, duration: 380, opacity: 1 }}>
+<aside class="drawer" class:on-dark={ui.nowPlaying} transition:fly={{ x: 380, duration: 380, opacity: 1 }}>
   <header>
     <h2>Queue</h2>
     <button class="icon-btn" aria-label="Close queue" onclick={() => (ui.queue = false)}><X size={18} /></button>
@@ -39,11 +39,12 @@
     z-index: 25;
     display: flex;
     flex-direction: column;
-    border-radius: 26px;
-    background: color-mix(in srgb, var(--accent-deep) 40%, rgba(16, 16, 24, 0.9));
+    border-radius: var(--r-panel);
+    background: var(--drawer);
     backdrop-filter: blur(30px) saturate(160%);
-    box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.07), -20px 0 60px -20px rgba(0, 0, 0, 0.7);
+    box-shadow: 0 0 0 1px rgb(var(--tint) / 0.07), -20px 0 60px -20px rgba(0, 0, 0, 0.7);
   }
+  .drawer.on-dark { z-index: 45; } /* above Now Playing */
   header { display: flex; align-items: center; justify-content: space-between; padding: 20px 18px 8px 24px; }
   h2 { font-size: 26px; font-weight: 800; }
   .body { overflow-y: auto; padding: 0 10px 16px; }

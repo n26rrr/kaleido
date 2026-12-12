@@ -15,8 +15,15 @@ export interface EngineState {
   ad?: boolean;
   adT?: number;
   adD?: number;
+  /** YouTube refused to play this one; its reason. */
+  error?: string;
   /** YouTube is offering its Skip button for this ad. */
   skippable?: boolean;
+  /** Seconds until that button appears (YouTube's own countdown). */
+  skipIn?: number;
+  /** Ad number adN of adOf in this break. */
+  adN?: number;
+  adOf?: number;
 }
 
 interface Reply {
@@ -26,7 +33,14 @@ interface Reply {
 }
 
 /** consent: YouTube's cookie-choice page is open in its own window, waiting on the user. */
-export const engine = $state({ ready: false, loggedIn: false, consent: false });
+export const engine = $state({
+  /** YouTube Music is loaded and answering. Briefly false again while signing in or out. */
+  ready: false,
+  /** It has been ready at least once, so the app itself is up. */
+  started: false,
+  loggedIn: false,
+  consent: false,
+});
 
 let seq = 0;
 const pending = new Map<number, { res: (v: unknown) => void; rej: (e: Error) => void; timer: number }>();
@@ -42,15 +56,20 @@ listen<Reply>('engine://reply', ({ payload }) => {
 });
 
 let lastLoggedIn: boolean | null = null;
+const readyListeners: (() => void)[] = [];
+const awayListeners: (() => void)[] = [];
 const loginListeners: ((loggedIn: boolean) => void)[] = [];
 
 function setStatus(s: { ready: boolean; loggedIn: boolean }) {
+  if (engine.ready && !s.ready) awayListeners.forEach((l) => l());
   engine.ready = s.ready;
   engine.loggedIn = s.loggedIn;
   if (s.ready) {
+    engine.started = true;
     engine.consent = false;
     readyWaiters.forEach((w) => w());
     readyWaiters = [];
+    readyListeners.forEach((l) => l());
     if (lastLoggedIn !== null && lastLoggedIn !== s.loggedIn) loginListeners.forEach((l) => l(s.loggedIn));
     lastLoggedIn = s.loggedIn;
   }
@@ -88,6 +107,15 @@ export function onLoginChange(fn: (loggedIn: boolean) => void) {
   loginListeners.push(fn);
 }
 
+/** Called when the engine page leaves YouTube Music (signing in or out, reloading). */
+export const onEngineAway = (fn: () => void) => void awayListeners.push(fn);
+
+/** Called every time the engine page has (re)loaded. */
+export function onEngineReady(fn: () => void) {
+  readyListeners.push(fn);
+  if (engine.ready) fn();
+}
+
 function whenReady(): Promise<void> {
   return engine.ready ? Promise.resolve() : new Promise((r) => readyWaiters.push(r));
 }
@@ -116,6 +144,7 @@ export function onEngineState(fn: (s: EngineState) => void) {
   return listen<EngineState>('engine://state', ({ payload }) => fn(payload));
 }
 
+export const signOut = () => invoke('engine_sign_out');
 export const showLogin = () => invoke('engine_show_login');
 /** Opens YouTube's own ad player in a small window, where the user can press Skip. */
 export const showAd = () => invoke('engine_show_ad');

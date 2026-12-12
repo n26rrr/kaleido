@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-video-hide"
+description = "Enables the video_hide command without any pre-configured scope."
+commands.allow = ["video_hide"]
+
+[[permission]]
+identifier = "deny-video-hide"
+description = "Denies the video_hide command without any pre-configured scope."
+commands.deny = ["video_hide"]

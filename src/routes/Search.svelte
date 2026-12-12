@@ -6,7 +6,7 @@
   import { api } from '../lib/innertube/api';
   import type { SearchResults } from '../lib/innertube/models';
   import { sized } from '../lib/innertube/parse';
-  import { openCard, quickPlay } from '../lib/nav.svelte';
+  import { openCard, playTop } from '../lib/nav.svelte';
   import { player } from '../lib/player/player.svelte';
   import { css, DEFAULT_PALETTE, extractPalette, type Palette } from '../lib/theme/palette';
 
@@ -30,8 +30,8 @@
         results = r;
         if (r.top?.thumb) extractPalette(sized(r.top.thumb, 200)).then((p) => (topPal = p));
       })
-      .catch((e) => (error = (e as Error).message))
-      .finally(() => (loading = false));
+      .catch((e) => query === q && (error = (e as Error).message))
+      .finally(() => query === q && (loading = false));
   });
 
   const topLabel: Record<string, string> = { artist: 'Artist', album: 'Album', single: 'Single', playlist: 'Playlist', song: 'Song', video: 'Video', other: '' };
@@ -62,7 +62,7 @@
           <div class="tlabel">Top result · {topLabel[top.kind]}</div>
           <div class="ttitle">{top.title}</div>
           <div class="tsub">{top.subtitle}</div>
-          <button class="tplay" aria-label="Play" onclick={(e) => { e.stopPropagation(); top.tracks.length ? player.playList(top.tracks) : quickPlay(top); }}>
+          <button class="tplay" aria-label="Play" onclick={(e) => { e.stopPropagation(); playTop(top); }}>
             <Play size={24} fill="currentColor" strokeWidth={0} />
           </button>
         </div>
@@ -108,7 +108,7 @@
   .prompt h1 { font-size: clamp(40px, 9cqi, 104px); font-weight: 800; line-height: 0.95; letter-spacing: -0.045em; }
   .grad { background: linear-gradient(100deg, var(--accent), var(--accent-2) 60%, var(--accent-3)); -webkit-background-clip: text; background-clip: text; color: transparent; }
   .prompt p { color: var(--text-2); font-size: 18px; margin-top: 18px; }
-  kbd { font: 600 13px var(--font-ui); padding: 3px 9px; border-radius: 8px; background: rgba(255,255,255,.1); }
+  kbd { font: 600 13px var(--font-ui); padding: 3px 9px; border-radius: 8px; background: rgb(var(--tint) / 0.1); }
   .muted { color: var(--text-2); font-size: 16px; padding: 30px 0; }
   .sk-top { display: grid; grid-template-columns: 1fr 1.4fr; gap: 28px; }
   .top { display: grid; grid-template-columns: minmax(300px, 1fr) minmax(0, 1.5fr); gap: 28px; margin-bottom: 44px; }
@@ -126,7 +126,7 @@
   .tart { width: 132px; border-radius: var(--r-lg); box-shadow: 0 20px 40px -16px rgba(0,0,0,.7); }
   .tart.round { border-radius: 50%; }
   .tlabel { margin-top: 22px; font-size: 12px; font-weight: 750; letter-spacing: 0.14em; text-transform: uppercase; color: rgba(255,255,255,.8); }
-  .ttitle { font-family: var(--font-display); font-size: 44px; font-weight: 800; letter-spacing: -0.03em; line-height: 1; margin-top: 6px; }
+  .ttitle { color: #fff; font-family: var(--font-display); font-size: 44px; font-weight: 800; letter-spacing: -0.03em; line-height: 1; margin-top: 6px; }
   .tsub { color: rgba(255,255,255,.8); margin-top: 8px; font-size: 14px; }
   .tplay {
     position: absolute; right: 22px; bottom: 22px; width: 60px; height: 60px; border-radius: 50%;

@@ -64,8 +64,8 @@
   }
   .navbtns { display: flex; gap: 4px; flex: none; }
   .topbar :global(.win) { flex: none; }
-  .navbtns .icon-btn { background: rgba(0, 0, 0, 0.28); color: var(--text); }
-  .navbtns .icon-btn:hover { background: rgba(0, 0, 0, 0.45); }
+  .navbtns .icon-btn { background: var(--nav-btn); color: var(--text); }
+  .navbtns .icon-btn:hover { background: color-mix(in srgb, var(--nav-btn) 80%, var(--text)); }
   .search {
     display: flex;
     align-items: center;
@@ -74,23 +74,23 @@
     min-width: 150px;
     height: 42px;
     padding: 0 8px 0 16px;
-    border-radius: 999px;
-    background: rgba(255, 255, 255, 0.08);
+    border-radius: var(--r-pill);
+    background: var(--field);
     backdrop-filter: blur(20px);
     color: var(--text-2);
-    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.06);
+    box-shadow: inset 0 0 0 1px rgb(var(--tint) / 0.06);
     transition: background 0.2s, box-shadow 0.2s;
     cursor: text;
   }
-  .search:focus-within { background: rgba(255, 255, 255, 0.13); box-shadow: inset 0 0 0 2px var(--accent); color: var(--text); }
+  .search:focus-within { background: var(--field-focus); box-shadow: inset 0 0 0 2px var(--accent); color: var(--text); }
   input { flex: 1; min-width: 0; background: none; border: 0; outline: none; font-size: 14.5px; color: var(--text); }
   input::placeholder { color: var(--text-3); }
   kbd {
     font: 600 11px var(--font-ui);
     color: var(--text-3);
     padding: 4px 8px;
-    border-radius: 999px;
-    background: rgba(255, 255, 255, 0.07);
+    border-radius: var(--r-pill);
+    background: rgb(var(--tint) / 0.07);
   }
   .spacer { flex: 1 1 0; min-width: 12px; align-self: stretch; }
   @container page (max-width: 720px) {

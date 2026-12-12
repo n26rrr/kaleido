@@ -1,10 +1,12 @@
 <script lang="ts">
   import Card from '../components/Card.svelte';
+  import ListTools from '../components/ListTools.svelte';
   import SignInCard from '../components/SignInCard.svelte';
   import { engine } from '../lib/engine.svelte';
   import { api } from '../lib/innertube/api';
   import type { Card as CardT } from '../lib/innertube/models';
   import { nav } from '../lib/nav.svelte';
+  import { fold } from '../lib/tracklist';
 
   let { tab = 'playlists' }: { tab?: 'playlists' | 'albums' | 'artists' } = $props();
 
@@ -17,6 +19,20 @@
   let cards = $state<CardT[]>([]);
   let loading = $state(false);
   let error = $state('');
+
+  const SORTS = [
+    { key: 'recent', label: 'Recent activity', asc: 'Newest first', desc: 'Oldest first' },
+    { key: 'title', label: 'Name', asc: 'A to Z', desc: 'Z to A' },
+  ];
+  let query = $state('');
+  let sortKey = $state('recent');
+  let desc = $state(false);
+  const shown = $derived.by(() => {
+    const q = fold(query);
+    const list = cards.filter((c) => !q || fold(`${c.title} ${c.subtitle}`).includes(q));
+    if (sortKey === 'title') list.sort((a, b) => a.title.localeCompare(b.title, undefined, { numeric: true }));
+    return desc ? list.reverse() : list;
+  });
 
   const LIKED: CardT = { kind: 'playlist', title: 'Liked songs', subtitle: 'Everything you ♥', thumb: '', browseId: 'VLLM' };
 
@@ -52,7 +68,9 @@
     {:else if !cards.length}
       <p class="muted">Nothing here yet. Save some {tab} on YouTube Music and they'll show up.</p>
     {:else}
-      <div class="grid rise">{#each cards as card}<Card {card} />{/each}</div>
+      <ListTools bind:query {sortKey} {desc} options={SORTS} placeholder="Search your {tab}" onsort={(k, d) => { sortKey = k; desc = d; }} />
+      <div class="grid rise">{#each shown as card (card.browseId ?? card.title)}<Card {card} />{/each}</div>
+      {#if !shown.length}<p class="muted">Nothing here matches “{query}”.</p>{/if}
     {/if}
   {/if}
 </div>
@@ -63,7 +81,7 @@
   .grad { background: linear-gradient(100deg, var(--accent), var(--accent-2) 60%, var(--accent-3)); -webkit-background-clip: text; background-clip: text; color: transparent; }
   .tabs { display: flex; gap: 8px; margin-bottom: 30px; }
   .tab {
-    height: 40px; padding: 0 20px; border-radius: 999px; font-weight: 650;
+    height: 40px; padding: 0 20px; border-radius: var(--r-pill); font-weight: 650;
     background: var(--surface); color: var(--text-2); transition: all 0.2s var(--ease);
   }
   .tab:hover { color: var(--text); background: var(--surface-hover); }

@@ -2,6 +2,7 @@
   import { Play, Shuffle } from '@lucide/svelte';
   import { onDestroy } from 'svelte';
   import HeroHeader from '../components/HeroHeader.svelte';
+  import ListTools from '../components/ListTools.svelte';
   import SignInCard from '../components/SignInCard.svelte';
   import TrackRow from '../components/TrackRow.svelte';
   import { engine } from '../lib/engine.svelte';
@@ -9,13 +10,16 @@
   import type { Card, Collection } from '../lib/innertube/models';
   import { openArtist } from '../lib/nav.svelte';
   import { player } from '../lib/player/player.svelte';
+  import { settings } from '../lib/settings.svelte';
+  import { arrange, NO_SORT, SORTS, type SortKey } from '../lib/tracklist';
 
   let { id, seed }: { id: string; seed?: Card } = $props();
 
   let col = $state<Collection | null>(null);
   let error = $state('');
   let expanded = $state(false);
-  let loadingMore = false;
+  let loadingMore: Promise<void> | null = null;
+  let query = $state('');
   let sentinel = $state<HTMLDivElement>();
 
   $effect(() => {
@@ -23,23 +27,29 @@
     col = null;
     error = '';
     expanded = false;
+    query = '';
     api
       .collection(cid)
       .then((c) => cid === id && (col = c))
       .catch((e) => (error = (e as Error).message));
   });
 
-  async function more() {
-    if (!col?.continuation || loadingMore) return;
-    loadingMore = true;
-    try {
-      const r = await api.collectionMore(col.continuation);
-      col = { ...col, tracks: [...col.tracks, ...r.tracks], continuation: r.continuation };
-    } catch {
-      if (col) col = { ...col, continuation: undefined };
-    } finally {
-      loadingMore = false;
-    }
+  function more(): Promise<void> {
+    loadingMore ??= page().finally(() => (loadingMore = null));
+    return loadingMore;
+  }
+  async function page() {
+    const token = col?.continuation;
+    const cid = id;
+    if (!col || !token) return;
+    const r = await api.collectionMore(token).catch(() => ({ tracks: [], continuation: undefined }));
+    if (cid === id && col) col = { ...col, tracks: [...col.tracks, ...r.tracks], continuation: r.continuation };
+  }
+
+  // Long playlists arrive a page at a time. Sorting and searching need all of it.
+  async function loadAll() {
+    const cid = id;
+    while (cid === id && col?.continuation) await more();
   }
   const io = new IntersectionObserver((e) => e[0]?.isIntersecting && more(), { rootMargin: '800px' });
   $effect(() => {
@@ -53,10 +63,43 @@
   const thumb = $derived(col?.thumb || seed?.thumb || '');
   const label = $derived(col?.subtitle.split(' • ')[0] || (isAlbum ? 'Album' : 'Playlist'));
 
-  function playAll(shuffle: boolean) {
-    if (!col?.tracks.length) return;
+  const sort = $derived(settings.sorts[id] ?? NO_SORT);
+  const arranged = $derived(!isAlbum && (!!query.trim() || sort.key !== 'default' || sort.desc));
+  const shown = $derived(col ? (arranged ? arrange(col.tracks, query, sort) : col.tracks) : []);
+  $effect(() => {
+    if (arranged && col?.continuation) void loadAll();
+  });
+  const status = $derived.by(() => {
+    if (!col || !arranged) return '';
+    if (col.continuation) return `Loading the rest… ${col.tracks.length} songs so far`;
+    return query.trim() ? `${shown.length} of ${col.tracks.length} songs` : '';
+  });
+
+  function setSort(key: string, desc: boolean) {
+    const sorts = { ...settings.sorts };
+    if (key === 'default' && !desc) delete sorts[id];
+    else sorts[id] = { key: key as SortKey, desc };
+    settings.sorts = sorts;
+  }
+
+  /** Plays the list the way it's shown: sorted, and only the matches while searching. */
+  function play(start: number) {
+    const queued = shown.length;
+    void player.playList(shown, start);
+    if (!col?.continuation) return;
+    // A long playlist that's still loading: start now, queue the rest when it's here.
+    const list = player.listId;
+    const cid = id;
+    void loadAll().then(() => {
+      if (cid === id && player.listId === list) player.append(shown.slice(queued));
+    });
+  }
+
+  async function playAll(shuffle: boolean) {
+    if (!shown.length) return;
+    if (arranged || shuffle) await loadAll();
     if (player.shuffle !== shuffle) player.toggleShuffle();
-    player.playList(col.tracks, shuffle ? Math.floor(Math.random() * col.tracks.length) : 0);
+    play(shuffle ? Math.floor(Math.random() * shown.length) : 0);
   }
 </script>
 
@@ -92,9 +135,14 @@
       <p class="muted">This one's empty.</p>
     {/if}
   {:else}
+    {#if !isAlbum}
+      <ListTools bind:query sortKey={sort.key} desc={sort.desc} options={SORTS} {status} placeholder="Search this playlist" onsort={setSort} />
+    {/if}
     <div class="tracks">
-      {#each col.tracks as t, i}
-        <TrackRow track={t} index={i + 1} showArt={!isAlbum} showAlbum={!isAlbum} onplay={() => player.playList(col!.tracks, i)} />
+      {#each shown as t, i}
+        <TrackRow track={t} index={i + 1} showArt={!isAlbum} showAlbum={!isAlbum} onplay={() => play(i)} />
+      {:else}
+        <p class="muted nomatch">{col.continuation ? 'Looking through the rest of the playlist…' : `Nothing here matches “${query}”.`}</p>
       {/each}
       <div bind:this={sentinel}></div>
     </div>
@@ -102,7 +150,7 @@
 </div>
 
 <style>
-  .strong { font-weight: 700; color: #fff; }
+  .strong { font-weight: 700; color: var(--hero-text); }
   .btn:disabled { opacity: 0.5; pointer-events: none; }
   .desc {
     display: -webkit-box;
@@ -123,4 +171,5 @@
   .sk .row { height: 54px; }
   .muted { color: var(--text-2); font-size: 16px; }
   .needs { margin-top: 10px; }
+  .nomatch { padding: 18px 14px; }
 </style>

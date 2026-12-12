@@ -1,5 +1,6 @@
 <script lang="ts">
   import { Copy, Minus, Square, X } from '@lucide/svelte';
+  import { invoke } from '@tauri-apps/api/core';
   import { getCurrentWindow } from '@tauri-apps/api/window';
   import { onDestroy } from 'svelte';
 
@@ -16,7 +17,7 @@
   <button aria-label={maximized ? 'Restore' : 'Maximize'} onclick={() => win.toggleMaximize()}>
     {#if maximized}<Copy size={13} />{:else}<Square size={13} />{/if}
   </button>
-  <button class="close" aria-label="Close to tray" onclick={() => win.hide()}><X size={17} /></button>
+  <button class="close" aria-label="Close" onclick={() => invoke('win_close')}><X size={17} /></button>
 </div>
 
 <style>
@@ -29,6 +30,6 @@
     color: var(--text-2);
     transition: background 0.12s, color 0.12s;
   }
-  button:hover { background: rgba(255, 255, 255, 0.09); color: var(--text); }
+  button:hover { background: rgb(var(--tint) / 0.09); color: var(--text); }
   .close:hover { background: #e81123; color: #fff; }
 </style>

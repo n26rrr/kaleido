@@ -46,6 +46,7 @@ pub fn page_loaded(app: &AppHandle, url: &tauri::Url) {
             s.consent = true;
             s.ready = false;
             crate::diag::log(app, "rust", "consent page: showing it to the user");
+            take_window(app);
         }
         if let Some(w) = app.get_webview_window(ENGINE) {
             let _ = w.set_title(CONSENT_TITLE);
@@ -66,6 +67,19 @@ pub fn page_loaded(app: &AppHandle, url: &tauri::Url) {
 
 pub const LOGIN_TITLE: &str = "Kaleido · Sign in with Google";
 const AD_TITLE: &str = "Kaleido · Ad (press YouTube's Skip button)";
+
+/// Sign-in, cookie choices or an ad are using the engine window.
+pub fn window_in_use(app: &AppHandle) -> bool {
+    let state = app.state::<EngineState>();
+    let s = state.inner.lock().unwrap();
+    s.login_in_progress || s.consent || s.ad_view
+}
+
+/// Turns the engine back into a window of its own if a music video was using it.
+/// Done right away, not queued: it hides the window, and callers show it next.
+fn take_window(app: &AppHandle) {
+    crate::video::detach(app);
+}
 
 /// Puts the engine window away and restores its sign-in size and title.
 fn hide_engine(app: &AppHandle) {
@@ -118,6 +132,8 @@ pub fn engine_show_login(app: AppHandle, state: State<'_, EngineState>) -> Resul
         s.login_in_progress = true;
         s.ad_view = false;
     }
+    mark_away(&app);
+    take_window(&app);
     let w = app.get_webview_window(ENGINE).ok_or("engine window missing")?;
     let _ = w.set_title(LOGIN_TITLE);
     let _ = w.set_size(LogicalSize::new(520.0, 760.0));
@@ -127,13 +143,35 @@ pub fn engine_show_login(app: AppHandle, state: State<'_, EngineState>) -> Resul
     eval_engine(&app, "window.__engine && (window.__engine.adView(false), window.__engine.signIn())")
 }
 
+/// Signs out of Google in the engine (YouTube's own sign-out link), then comes
+/// back to YouTube Music, which reports the new state through `engine_ready`.
+#[tauri::command]
+pub fn engine_sign_out(app: AppHandle) -> Result<(), String> {
+    mark_away(&app);
+    take_window(&app);
+    let w = app.get_webview_window(ENGINE).ok_or("engine window missing")?;
+    w.navigate(SIGN_OUT.parse().unwrap()).map_err(|e| e.to_string())
+}
+
+const SIGN_OUT: &str = "https://music.youtube.com/logout";
 const HOME: &str = "https://music.youtube.com/";
+
+/// The engine is about to leave YouTube Music: the UI holds its requests until
+/// `engine_ready` says it's back.
+fn mark_away(app: &AppHandle) {
+    let status = {
+        let state = app.state::<EngineState>();
+        let mut s = state.inner.lock().unwrap();
+        s.ready = false;
+        *s
+    };
+    let _ = app.emit_to(UI, "engine://ready", status);
+}
 
 /// Reloads the hidden YouTube Music page from scratch.
 pub fn reload_engine(app: &AppHandle, why: &str) {
     crate::diag::log(app, "rust", &format!("reloading engine ({why})"));
-    let state = app.state::<EngineState>();
-    state.inner.lock().unwrap().ready = false;
+    mark_away(app);
     if let Some(w) = app.get_webview_window(ENGINE) {
         let _ = w.navigate(HOME.parse().unwrap());
     }
@@ -147,15 +185,15 @@ pub fn start_watchdog(app: &AppHandle) {
         while attempt < 2 {
             std::thread::sleep(std::time::Duration::from_secs(20));
             let state = app.state::<EngineState>();
-            let (ready, consent) = {
+            let (ready, with_user) = {
                 let s = state.inner.lock().unwrap();
-                (s.ready, s.consent)
+                (s.ready, s.consent || s.login_in_progress)
             };
             if ready {
                 return;
             }
-            if consent {
-                continue; // waiting on the user's cookie choice, don't reload under them
+            if with_user {
+                continue; // choosing cookies or signing in: don't reload under them
             }
             attempt += 1;
             reload_engine(&app, &format!("not ready after launch, attempt {attempt}"));
@@ -173,6 +211,7 @@ pub fn engine_reload(app: AppHandle) {
 /// e.g. if a consent or error page is stopping it from loading.
 #[tauri::command]
 pub fn engine_show_window(app: AppHandle) -> Result<(), String> {
+    take_window(&app);
     let w = app.get_webview_window(ENGINE).ok_or("engine window missing")?;
     let _ = w.set_title("Kaleido · YouTube Music (playback engine)");
     let _ = w.set_size(LogicalSize::new(520.0, 760.0));
@@ -193,6 +232,7 @@ pub fn engine_show_ad(app: AppHandle, state: State<'_, EngineState>) -> Result<(
         }
         s.ad_view = true;
     }
+    take_window(&app);
     eval_engine(&app, "window.__engine && window.__engine.adView(true)")?;
     let w = app.get_webview_window(ENGINE).ok_or("engine window missing")?;
     let _ = w.set_title(AD_TITLE);
@@ -206,7 +246,7 @@ pub fn engine_show_ad(app: AppHandle, state: State<'_, EngineState>) -> Result<(
 /// The user closed the engine window (sign-in or ad view) themselves.
 pub fn engine_window_closed(app: &AppHandle) {
     let state = app.state::<EngineState>();
-    let was_ad_view = {
+    let (was_ad_view, was_login) = {
         let mut s = state.inner.lock().unwrap();
         if s.consent {
             // Without a choice YouTube Music can't load; keep the page up.
@@ -215,13 +255,16 @@ pub fn engine_window_closed(app: &AppHandle) {
             }
             return;
         }
-        s.login_in_progress = false;
-        std::mem::take(&mut s.ad_view)
+        (std::mem::take(&mut s.ad_view), std::mem::take(&mut s.login_in_progress))
     };
     if was_ad_view {
         let _ = eval_engine(app, "window.__engine && window.__engine.adView(false)");
     }
     hide_engine(app);
+    if was_login {
+        // Still on Google's page: go back, or nothing would play any more.
+        reload_engine(app, "sign-in window closed");
+    }
 }
 
 // ---------------- called by engine.js (music.youtube.com only, see capabilities) ----------------

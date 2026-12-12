@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-video-show"
+description = "Enables the video_show command without any pre-configured scope."
+commands.allow = ["video_show"]
+
+[[permission]]
+identifier = "deny-video-show"
+description = "Denies the video_show command without any pre-configured scope."
+commands.deny = ["video_show"]

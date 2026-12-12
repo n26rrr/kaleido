@@ -87,6 +87,7 @@
   .hello { padding: clamp(6px, 2cqi, 18px) 0 clamp(24px, 4.5cqi, 40px); }
   h1 { font-size: clamp(40px, 9cqi, 104px); font-weight: 800; line-height: 0.95; letter-spacing: -0.045em; }
   .grad {
+    padding-right: 0.06em; /* the tight spacing would clip the last letter */
     background: linear-gradient(100deg, var(--accent) 0%, var(--accent-2) 55%, var(--accent-3) 100%);
     -webkit-background-clip: text;
     background-clip: text;

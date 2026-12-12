@@ -4,8 +4,10 @@ mod inject;
 mod media_keys;
 mod media_session;
 mod player;
+mod prefs;
 mod tray;
 mod updates;
+mod video;
 
 use tauri::{
     utils::config::BackgroundThrottlingPolicy, AppHandle, Manager, WebviewUrl,
@@ -77,12 +79,27 @@ pub fn run() {
         .plugin(media_keys::plugin())
         .plugin(tauri_plugin_updater::Builder::new().build())
         .manage(engine::EngineState::default())
+        .plugin(tauri_plugin_autostart::init(
+            tauri_plugin_autostart::MacosLauncher::LaunchAgent,
+            Some(vec![prefs::AUTOSTART_FLAG]),
+        ))
         .manage(updates::Pending::default())
+        .manage(prefs::Prefs::default())
+        .manage(video::VideoState::default())
         .invoke_handler(tauri::generate_handler![
             get_user_css,
             now_playing,
             updates::update_check,
             updates::update_install,
+            prefs::set_close_to_tray,
+            prefs::autostart_get,
+            prefs::autostart_set,
+            prefs::open_place,
+            prefs::win_close,
+            video::video_show,
+            video::video_hide,
+            video::engine_video_input,
+            engine::engine_sign_out,
             diag::diag_log,
             engine::engine_call,
             engine::engine_status,
@@ -104,6 +121,8 @@ pub fn run() {
                 .title(APP_NAME)
                 .inner_size(1280.0, 820.0)
                 .min_inner_size(720.0, 500.0)
+                // Started by Windows at sign-in: stay in the tray until opened.
+                .visible(!prefs::started_by_windows())
                 .decorations(false)
                 .shadow(true)
                 .additional_browser_args(media_session::BROWSER_ARGS)
@@ -138,14 +157,15 @@ pub fn run() {
             engine::start_watchdog(handle);
             Ok(())
         })
-        // Closing either window hides it; Quit lives in the tray menu.
+        // The engine window only ever hides. Closing the main window hides it to
+        // the tray too, unless Settings says to quit.
         .on_window_event(|window, event| {
             if let WindowEvent::CloseRequested { api, .. } = event {
                 api.prevent_close();
                 if window.label() == ENGINE {
                     engine::engine_window_closed(window.app_handle());
                 } else {
-                    let _ = window.hide();
+                    prefs::close_main(window.app_handle());
                 }
             }
         })

@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { Heart, ListEnd, ListPlus, Play } from '@lucide/svelte';
+  import { Clapperboard, Heart, ListEnd, ListPlus, Play } from '@lucide/svelte';
   import type { Track } from '../lib/innertube/models';
   import { nav, openArtist } from '../lib/nav.svelte';
   import { player } from '../lib/player/player.svelte';
@@ -35,6 +35,7 @@
   <div class="main">
     <div class="title">{track.title}</div>
     <div class="artists">
+      {#if track.isVideo}<span class="mv" title="Music video"><Clapperboard size={13} /></span>{/if}
       {#each track.artists as a, i}
         <button class="link" onclick={() => openArtist(a)}>{a.name}</button>{i < track.artists.length - 1 ? ', ' : ''}
       {/each}
@@ -71,7 +72,8 @@
     padding: 8px 14px;
     border-radius: var(--r-md);
     transition: background 0.15s;
-    --row-bg: var(--bg);
+    content-visibility: auto;
+    contain-intrinsic-size: auto 68px;
   }
   .row.noart { grid-template-columns: 36px minmax(0, 1fr) 52px; }
   .row.album { grid-template-columns: 36px 52px minmax(0, 1.4fr) minmax(0, 1fr) 52px; }
@@ -91,11 +93,12 @@
   .compact .thumb { width: 44px; }
   .main { min-width: 0; }
   .title { font-weight: 600; font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .active .title { color: var(--accent); }
+  .active .title { color: var(--accent-text); }
   .artists, .albumcol { color: var(--text-2); font-size: 13px; margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .albumcol { margin: 0; }
   .albumcol .link { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: bottom; text-align: left; }
   .plays { color: var(--text-3); }
+  .mv { display: inline-block; vertical-align: -2px; margin-right: 5px; color: var(--text-3); }
   /* Hover actions float over the end of the title instead of reserving width. */
   .actions {
     position: absolute;
@@ -108,10 +111,10 @@
     opacity: 0;
     pointer-events: none;
     transition: opacity 0.15s;
-    background: linear-gradient(90deg, transparent, #1c1b24 18px);
+    background: linear-gradient(90deg, transparent, var(--row-fade) 18px);
     border-radius: 0 10px 10px 0;
   }
-  .row.active .actions { background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--accent) 14%, #1c1b24) 18px); }
+  .row.active .actions { background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--accent) 14%, var(--row-fade)) 18px); }
   .row:hover .actions { opacity: 1; pointer-events: auto; }
   .compact .actions { right: 0; }
   .icon-btn.sm { width: 32px; height: 32px; }

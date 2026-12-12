@@ -1,10 +1,11 @@
 // YouTube Music data, fetched through the hidden engine and parsed into models.
 import { innertube } from '../engine.svelte';
-import type { ArtistPage, Card, Collection, HomeFeed, PlainLyrics, QueueResult, SearchResults, Track } from './models';
+import type { Account, ArtistPage, Card, Collection, HomeFeed, PlainLyrics, QueueResult, SearchResults, Track } from './models';
 import {
-  parseArtist, parseCollection, parseCollectionContinuation, parseHome, parseHomeContinuation, parseLibrary,
+  parseAccount, parseArtist, parseCollection, parseCollectionContinuation, parseHome, parseHomeContinuation, parseLibrary,
   parseLyrics, parseNext, parseSearch,
 } from './parse';
+import { rankSearch } from '../searchrank';
 
 const cache = new Map<string, { at: number; value: unknown }>();
 const TTL = 5 * 60_000;
@@ -22,6 +23,10 @@ export const clearCache = () => cache.clear();
 
 const browse = (body: Record<string, unknown>) => innertube('browse', body);
 
+/** What the site sends when you press the "Songs" or "Videos" chip on a search. */
+const SONG_FILTER = 'EgWKAQIIAWoKEAkQBRAKEAMQBA%3D%3D';
+const VIDEO_FILTER = 'EgWKAQIQAWoKEAkQChAFEAMQBA%3D%3D';
+
 export const LIBRARY_IDS = {
   playlists: 'FEmusic_liked_playlists',
   albums: 'FEmusic_liked_albums',
@@ -35,7 +40,21 @@ export const api = {
     parseHomeContinuation(await innertube(`browse?ctoken=${token}&continuation=${token}&type=next`)),
 
   search: (query: string) =>
-    cached(`search:${query}`, async (): Promise<SearchResults> => parseSearch(await innertube('search', { query }))),
+    cached(`search:${query}`, async (): Promise<SearchResults> => {
+      const [all, songs] = await Promise.all([
+        innertube('search', { query }),
+        // Only improves the order. Without "song", YouTube often leaves out the very song that
+        // was typed ("oasis hello" had everything but Hello by Oasis).
+        innertube('search', { query: `${query} song`, params: SONG_FILTER }).catch(() => null),
+      ]);
+      return rankSearch(query, parseSearch(all), parseSearch(songs).songs);
+    }),
+
+  /** Search limited to videos. */
+  videos: (query: string) =>
+    cached(`videos:${query}`, async (): Promise<Track[]> => parseSearch(await innertube('search', { query, params: VIDEO_FILTER })).videos),
+
+  account: () => cached('account', async (): Promise<Account | undefined> => parseAccount(await innertube('account/account_menu'))),
 
   collection: (id: string) =>
     cached(`col:${id}`, async (): Promise<Collection> => parseCollection(await browse({ browseId: id }), id)),

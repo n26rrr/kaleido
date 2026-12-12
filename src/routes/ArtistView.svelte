@@ -42,7 +42,7 @@
 </script>
 
 <div class="artist" style:--a1={css(pal.accent)} style:--a2={css(pal.second)} style:--a3={css(pal.deep)}>
-  <header class="banner">
+  <header class="banner on-dark">
     {#if banner}
       <img src={sized(banner, 1400)} alt="" class:loaded onload={() => (loaded = true)} draggable="false" />
     {/if}
@@ -127,8 +127,15 @@
       linear-gradient(90deg, color-mix(in srgb, var(--a1) 45%, transparent), transparent 60%);
     mask-image: linear-gradient(180deg, #000 60%, transparent);
   }
+  /* Light themes: the photo keeps its edge (white text sits on it) and fades to
+     paper only at the top, behind the search box and window buttons. */
+  :global([data-scheme='light']) .banner :is(img, .tint), :global([data-scheme='light']) .banner::before { mask-image: none; }
+  :global([data-scheme='light']) .tint {
+    background: linear-gradient(180deg, color-mix(in srgb, var(--bg) 82%, transparent), transparent 130px, rgba(0, 0, 0, 0.12) 45%, rgba(0, 0, 0, 0.66));
+  }
   .text { padding: 0 var(--gutter) 30px; animation: rise 0.7s var(--ease) both; }
-  .aud { font-size: 13px; font-weight: 750; letter-spacing: 0.14em; text-transform: uppercase; color: rgba(255, 255, 255, 0.9); }
+  h1, .aud { color: #fff; }
+  .aud { font-size: 13px; font-weight: 750; letter-spacing: 0.14em; text-transform: uppercase; }
   h1 { font-weight: 800; line-height: 0.88; letter-spacing: -0.05em; margin: 10px 0 24px; text-shadow: 0 10px 50px rgba(0, 0, 0, 0.35); }
   h1 { overflow-wrap: break-word; }
   h1.xl { font-size: clamp(48px, 11cqi, 156px); }

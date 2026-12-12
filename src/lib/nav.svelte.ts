@@ -1,13 +1,17 @@
 // Tiny history-stack router (no URLs needed inside a desktop app).
 import type { Card, Track } from './innertube/models';
 import { player } from './player/player.svelte';
+import { topResultAction } from './topresult';
+import { ui } from './ui.svelte';
+import type { SearchResults } from './innertube/models';
 
 export type Route =
   | { name: 'home' }
   | { name: 'search'; q: string }
   | { name: 'library'; tab?: 'playlists' | 'albums' | 'artists' }
   | { name: 'collection'; id: string; seed?: Card }
-  | { name: 'artist'; id: string; seed?: Card };
+  | { name: 'artist'; id: string; seed?: Card }
+  | { name: 'settings' };
 
 class Nav {
   stack = $state<Route[]>([{ name: 'home' }]);
@@ -47,15 +51,33 @@ export function openCard(card: Card) {
     case 'artist':
       if (card.browseId) nav.go({ name: 'artist', id: card.browseId, seed: card });
       break;
-    case 'song':
     case 'video':
+      if (card.track) watch(card.track);
+      break;
+    case 'song':
       if (card.track) void player.playRadio(card.track);
       break;
   }
 }
 
+/** Play a music video and open it. */
+export function watch(track: Track) {
+  ui.nowPlaying = true;
+  void player.playRadio(track, true);
+}
+
+/** The Play button on the top search result. */
+export function playTop(top: NonNullable<SearchResults['top']>) {
+  const a = topResultAction(top);
+  if (a.play === 'list') return void player.playList(a.tracks);
+  if (a.play === 'track' && top.kind === 'video') return watch(a.track);
+  if (a.play === 'track') return void player.playRadio(a.track);
+  void quickPlay(top);
+}
+
 /** The round play button on a card: start it without navigating. */
 export async function quickPlay(card: Card) {
+  if (card.track && card.kind === 'video') return watch(card.track);
   if (card.track) return player.playRadio(card.track);
   if (card.playlistId) return player.playPlaylistId(card.playlistId);
   if (card.browseId && (card.kind === 'album' || card.kind === 'single' || card.kind === 'playlist')) {

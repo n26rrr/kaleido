@@ -3,7 +3,9 @@
   import { listen } from '@tauri-apps/api/event';
   import { onDestroy } from 'svelte';
   import { fade } from 'svelte/transition';
+  import AdCard from './components/AdCard.svelte';
   import Logo from './components/Logo.svelte';
+  import Wordmark from './components/Wordmark.svelte';
   import NowPlaying from './components/NowPlaying.svelte';
   import PlayerBar from './components/PlayerBar.svelte';
   import QueueDrawer from './components/QueueDrawer.svelte';
@@ -12,28 +14,26 @@
   import TopBar from './components/TopBar.svelte';
   import { diag, engine, onLoginChange, reloadEngine, showEngineWindow } from './lib/engine.svelte';
   import { clearCache } from './lib/innertube/api';
-  import { sized } from './lib/innertube/parse';
   import { nav } from './lib/nav.svelte';
   import { player } from './lib/player/player.svelte';
-  import { applyAccent, DEFAULT_PALETTE, extractPalette } from './lib/theme/palette';
+  import { settings } from './lib/settings.svelte';
+  import './lib/theme/look.svelte';
   import { toast } from './lib/toast.svelte';
-  import { ui } from './lib/ui.svelte';
+  import { setFullscreen, ui } from './lib/ui.svelte';
   import { startUpdateChecks } from './lib/updates.svelte';
   import ArtistView from './routes/ArtistView.svelte';
   import CollectionView from './routes/CollectionView.svelte';
   import Home from './routes/Home.svelte';
   import Library from './routes/Library.svelte';
   import Search from './routes/Search.svelte';
+  import Settings from './routes/Settings.svelte';
 
   let topbar = $state<ReturnType<typeof TopBar>>();
   let main = $state<HTMLElement>();
   let scrolled = $state(false);
 
-  // The whole app tints to the current song's artwork.
   $effect(() => {
-    const thumb = player.current?.thumb;
-    if (thumb) extractPalette(sized(thumb, 200)).then(applyAccent);
-    else applyAccent(DEFAULT_PALETTE);
+    void invoke('set_close_to_tray', { on: settings.closeToTray }).catch(() => {});
   });
 
   // New page → back to the top.
@@ -74,6 +74,7 @@
   onLoginChange((loggedIn) => {
     clearCache();
     nav.reload();
+    if (!loggedIn) player.liked = {};
     toast(loggedIn ? 'Signed in. Loading your music…' : 'Signed out');
   });
 
@@ -97,6 +98,12 @@
       topbar?.focusSearch();
       return;
     }
+    if (e.ctrlKey && e.key === ',') {
+      e.preventDefault();
+      ui.nowPlaying = false;
+      nav.go({ name: 'settings' });
+      return;
+    }
     if (typing) return;
     if (e.key === ' ') { e.preventDefault(); player.toggle(); }
     else if (e.key === 'ArrowRight' && e.ctrlKey) player.next();
@@ -106,8 +113,12 @@
     else if (e.key === 'ArrowUp' && e.ctrlKey) player.setVolume(player.volume + 5);
     else if (e.key === 'ArrowDown' && e.ctrlKey) player.setVolume(player.volume - 5);
     else if (e.key.toLowerCase() === 'l' && player.current) ui.nowPlaying = !ui.nowPlaying;
+    else if ((e.key === 'F11' || (e.key.toLowerCase() === 'f' && !e.ctrlKey)) && ui.nowPlaying && player.video === 'on') {
+      e.preventDefault();
+      setFullscreen(!ui.fullscreen);
+    }
     else if (e.key.toLowerCase() === 'q') ui.queue = !ui.queue;
-    else if (e.key === 'Escape') { if (ui.queue) ui.queue = false; else ui.nowPlaying = false; }
+    else if (e.key === 'Escape') { if (ui.fullscreen) setFullscreen(false); else if (ui.queue) ui.queue = false; else ui.nowPlaying = false; }
     else if (e.altKey && e.key === 'ArrowLeft') nav.back();
   }
 </script>
@@ -133,22 +144,25 @@
               <CollectionView id={nav.route.id} seed={nav.route.seed} />
             {:else if nav.route.name === 'artist'}
               <ArtistView id={nav.route.id} seed={nav.route.seed} />
+            {:else if nav.route.name === 'settings'}
+              <Settings />
             {/if}
           </div>
         {/key}
       </div>
     </main>
   </div>
+  {#if player.ad && !ui.nowPlaying}<AdCard floating />{/if}
   <PlayerBar />
   {#if ui.queue}<QueueDrawer />{/if}
   {#if ui.nowPlaying && player.current}<NowPlaying />{/if}
   <Toasts />
 
-  {#if !engine.ready}
+  {#if !engine.started}
     <div class="connecting" out:fade={{ duration: 400 }}>
       <div class="splash">
-        <div class="bloom"><Logo size={96} spin /></div>
-        <div class="wordmark">kaleido</div>
+        <div class="bloom"><Logo size={92} beat /></div>
+        <div class="name"><Wordmark /></div>
         <div class="tagline">music in full colour</div>
       </div>
       {#if engine.consent}
@@ -188,10 +202,8 @@
     inset: 0;
     z-index: 0;
     pointer-events: none;
-    background:
-      radial-gradient(60% 50% at 85% -10%, color-mix(in srgb, var(--accent-2) 30%, transparent), transparent 70%),
-      radial-gradient(50% 45% at 20% 110%, color-mix(in srgb, var(--accent) 22%, transparent), transparent 70%),
-      radial-gradient(40% 40% at 60% 60%, color-mix(in srgb, var(--accent-3) 8%, transparent), transparent 70%);
+    overflow: hidden;
+    background: var(--backdrop);
   }
   .body { position: relative; z-index: 1; flex: 1; min-height: 0; display: flex; }
   main {
@@ -199,10 +211,10 @@
     min-width: 0;
     overflow-y: auto;
     overflow-x: hidden;
-    border-radius: 28px 0 0 0;
+    border-radius: calc(var(--r-panel) + 2px) 0 0 0;
     container: page / inline-size;
-    background: rgba(255, 255, 255, 0.025);
-    box-shadow: inset 1px 1px 0 rgba(255, 255, 255, 0.05);
+    background: rgb(var(--tint) / 0.025);
+    box-shadow: inset 1px 1px 0 rgb(var(--tint) / 0.05);
   }
   main :global(.topbar) { transition: background 0.25s, backdrop-filter 0.25s; }
   main.scrolled :global(.topbar) {
@@ -222,17 +234,15 @@
   }
   .connecting {
     background:
-      radial-gradient(40% 40% at 50% 42%, rgba(139, 92, 255, 0.22), transparent 70%),
+      radial-gradient(40% 40% at 50% 42%, rgb(var(--tint) / 0.07), transparent 70%),
       var(--bg);
   }
   .splash { display: grid; justify-items: center; gap: 6px; }
   .bloom {
     margin-bottom: 18px;
-    filter: drop-shadow(0 0 40px rgba(139, 92, 255, 0.55)) drop-shadow(0 0 70px rgba(255, 92, 138, 0.25));
-    animation: breathe 2.2s ease-in-out infinite alternate;
+    color: var(--text);
   }
-  @keyframes breathe { from { scale: 0.92; } to { scale: 1.04; } }
-  .wordmark { font-family: var(--font-display); font-size: 56px; font-weight: 800; letter-spacing: -0.05em; line-height: 1; }
+  .name { font-size: 60px; line-height: 1; margin-bottom: 6px; }
   .tagline { color: var(--text-3); font-size: 13px; font-weight: 600; letter-spacing: 0.22em; text-transform: uppercase; }
   .msg { color: var(--text-2); font-weight: 500; margin-top: 10px; }
   .help { display: grid; justify-items: center; gap: 16px; max-width: 460px; text-align: center; }

@@ -126,3 +126,15 @@ export function applyAccent(p: Palette) {
   s.setProperty('--accent-deep', css(p.deep));
   s.setProperty('--accent-ink', inkOn(p.accent));
 }
+
+/** A full palette around one colour the user picked. */
+export function paletteFromHex(hex: string): Palette {
+  const n = /^#[0-9a-f]{6}$/i.test(hex) ? parseInt(hex.slice(1), 16) : 0x8b5cff;
+  const accent: RGB = [n >> 16, (n >> 8) & 255, n & 255];
+  const [h, s, l] = rgbToHsl(accent);
+  const mid = Math.min(0.65, Math.max(0.45, l));
+  const second = hslToRgb((h + 40) % 360, Math.min(0.9, s), mid);
+  const third = hslToRgb((h + 320) % 360, Math.min(0.9, s), mid);
+  const deep = hslToRgb(h, Math.min(0.6, s), 0.12);
+  return { accent, second, third, deep, fluid: [accent, second, third, deep] };
+}

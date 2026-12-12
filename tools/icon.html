@@ -1,45 +1,21 @@
 <!DOCTYPE html>
-<!-- Kaleido app icon. Rendered to PNG by tools/make-icons.ps1 (headless Edge).
-     Keep the mark in sync with src/components/Logo.svelte. -->
+<!-- Kaleido app icon: the mark alone, on a transparent background. A thin dark edge
+     keeps the white shape visible on light taskbars and in File Explorer.
+     Rendered to PNG by tools/make-icons.ps1 (headless Edge), twice: icon.html, and
+     icon.html#small with a firmer edge for 48 px and below.
+     Same outline as src/components/Logo.svelte. -->
 <html>
 <head>
 <meta charset="utf-8" />
 <style>
   html, body { margin: 0; width: 1024px; height: 1024px; background: transparent; overflow: hidden; }
-  .tile {
-    position: absolute;
-    inset: 40px;
-    border-radius: 232px;
-    background:
-      radial-gradient(70% 70% at 28% 20%, #2b1c5c 0%, transparent 70%),
-      radial-gradient(60% 60% at 82% 92%, #3d1232 0%, transparent 70%),
-      #0c0a14;
-    box-shadow: inset 0 0 0 6px rgba(255, 255, 255, 0.07);
-    overflow: hidden;
-  }
-  svg { position: absolute; left: 50%; top: 50%; width: 760px; height: 760px; translate: -50% -50%; overflow: visible; }
-  .glow { filter: blur(70px); opacity: 0.5; }
-  .shards { isolation: isolate; }
-  .shards path { mix-blend-mode: screen; stroke-linejoin: round; stroke-width: 9; }
+  svg { display: block; width: 1024px; height: 1024px; }
+  path { fill: #fff; stroke: #0b0b0d; stroke-width: 4; stroke-linejoin: round; paint-order: stroke; }
+  .small path { stroke-width: 9; }
 </style>
 </head>
 <body>
-  <div class="tile">
-    <svg viewBox="0 0 100 100" class="glow" aria-hidden="true">
-      <circle cx="50" cy="52" r="28" fill="#8B5CFF" />
-    </svg>
-    <svg viewBox="0 0 100 100" aria-hidden="true">
-      <defs>
-        <linearGradient id="g1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#9D6BFF" /><stop offset="1" stop-color="#6A3DF0" /></linearGradient>
-        <linearGradient id="g2" x1="1" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FF7A9E" /><stop offset="1" stop-color="#FF4F6E" /></linearGradient>
-        <linearGradient id="g3" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#21D8B8" /><stop offset="1" stop-color="#FFC15C" /></linearGradient>
-      </defs>
-      <g class="shards">
-        <path d="M50 18 L77.7 66 L22.3 66 Z" fill="url(#g1)" stroke="url(#g1)" transform="rotate(0 50 50)" />
-        <path d="M50 18 L77.7 66 L22.3 66 Z" fill="url(#g2)" stroke="url(#g2)" transform="rotate(40 50 50)" />
-        <path d="M50 18 L77.7 66 L22.3 66 Z" fill="url(#g3)" stroke="url(#g3)" transform="rotate(80 50 50)" />
-      </g>
-    </svg>
-  </div>
+  <svg viewBox="-3 0 100 100"><path d="M30 17A8 8 0 0 1 38 9L42 9A8 8 0 0 1 50 17L50 26.5A4.6 4.6 0 0 0 58.6 28.8L67.7 13A8 8 0 0 1 74.6 9L82.5 9A7.2 7.2 0 0 1 88.7 19.8L73.5 46.5A7 7 0 0 0 73.5 53.4L88.7 80.1A7.2 7.2 0 0 1 82.5 91L74.6 91A8 8 0 0 1 67.7 86.9L58.6 71.1A4.6 4.6 0 0 0 50 73.5L50 83A8 8 0 0 1 42 91L13 91A8 8 0 0 1 5 83L5 71A8 8 0 0 1 13 63L22 63A8 8 0 0 0 30 55Z" /></svg>
+  <script>if (location.hash === '#small') document.body.className = 'small';</script>
 </body>
 </html>

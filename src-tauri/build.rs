@@ -10,6 +10,14 @@ fn main() {
             "now_playing",
             "update_check",
             "update_install",
+            "set_close_to_tray",
+            "autostart_get",
+            "autostart_set",
+            "open_place",
+            "win_close",
+            "video_show",
+            "video_hide",
+            "engine_sign_out",
             "engine_call",
             "engine_status",
             "engine_show_login",
@@ -21,6 +29,7 @@ fn main() {
             "engine_ready",
             "engine_reply",
             "engine_state",
+            "engine_video_input",
         ]),
     ))
     .expect("failed to run tauri-build");

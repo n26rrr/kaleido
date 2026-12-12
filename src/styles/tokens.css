@@ -12,15 +12,13 @@
   --brand-tangerine: #ffb547;
   --brand-aqua: #2ee6c5;
   --bg: #0a0910;
-  --bg-raised: #13111c;
-  --surface: rgba(255, 255, 255, 0.045);
-  --surface-hover: rgba(255, 255, 255, 0.085);
-  --line: rgba(255, 255, 255, 0.08);
-  --text: #f6f5fb;
-  --text-2: rgba(246, 245, 251, 0.66);
-  --text-3: rgba(246, 245, 251, 0.42);
   --accent-ink: #ffffff;
+  --backdrop:
+    radial-gradient(60% 50% at 85% -10%, color-mix(in srgb, var(--accent-2) 30%, transparent), transparent 70%),
+    radial-gradient(50% 45% at 20% 110%, color-mix(in srgb, var(--accent) 22%, transparent), transparent 70%),
+    radial-gradient(40% 40% at 60% 60%, color-mix(in srgb, var(--accent-3) 8%, transparent), transparent 70%);
 
+  --font-brand: 'Bricolage Grotesque Variable', 'Segoe UI', sans-serif;
   --font-display: 'Bricolage Grotesque Variable', 'Segoe UI Variable Display', 'Segoe UI', sans-serif;
   --font-ui: 'Inter Variable', 'Segoe UI Variable Text', 'Segoe UI', sans-serif;
 
@@ -28,6 +26,9 @@
   --r-md: 16px;
   --r-lg: 24px;
   --r-xl: 34px;
+  --r-item: 14px;
+  --r-panel: 26px;
+  --r-pill: 999px;
 
   --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
   --spring: cubic-bezier(0.34, 1.56, 0.64, 1);
@@ -40,6 +41,39 @@
   transition: --accent 1.4s var(--ease), --accent-2 1.4s var(--ease), --accent-3 1.4s var(--ease), --accent-deep 1.4s var(--ease);
 }
 
+/* Colours that depend on light or dark. Themes override them on :root;
+   .on-dark brings the dark set back for parts that are dark in every theme
+   (Now Playing sits on the artwork's colours). */
+:root, .on-dark {
+  color-scheme: dark;
+  /* Overlays, lines and hovers are this colour at low strength. */
+  --tint: 255 255 255;
+  --surface: rgb(var(--tint) / 0.045);
+  --surface-hover: rgb(var(--tint) / 0.085);
+  --line: rgb(var(--tint) / 0.08);
+  --text: #f6f5fb;
+  --text-2: rgba(246, 245, 251, 0.66);
+  --text-3: rgba(246, 245, 251, 0.42);
+  /* Accent-coloured text and icons. */
+  --accent-text: var(--accent);
+  /* Play button and slider handles. */
+  --knob: #fff;
+  --knob-ink: #0b0b12;
+  --nav-btn: rgba(0, 0, 0, 0.28);
+  --field: rgb(var(--tint) / 0.08);
+  --field-focus: rgb(var(--tint) / 0.13);
+  --hero-shadow: 0 6px 40px rgba(0, 0, 0, 0.3);
+  --popover: #1d1b29;
+  /* What track rows fade into behind their buttons. */
+  --row-fade: #1c1b24;
+  --bar: color-mix(in srgb, var(--accent-deep) 55%, rgba(16, 16, 24, 0.82));
+  --drawer: color-mix(in srgb, var(--accent-deep) 40%, rgba(16, 16, 24, 0.9));
+  --hero-text: #fff;
+  --hero-glow: 75%;
+  --hero-deep: 90%;
+}
+.on-dark { color: var(--text); }
+
 /* Smaller windows: tighter spacing; below 980px the sidebar becomes an icon rail
    (see Sidebar.svelte). Page content adapts to its own width with container queries
    on <main> (container name "page"). */
@@ -48,6 +82,7 @@
 @media (max-width: 820px) { :root { --gutter: 20px; --player-h: 78px; } }
 @media (max-height: 680px) { :root { --topbar-h: 56px; --player-h: 78px; } }
 
+:root[data-motion='off'] :is(*, *::before, *::after):not(.spin) { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
 }

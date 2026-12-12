@@ -58,6 +58,6 @@
   .tile:hover .ov, .active .ov { opacity: 1; }
   .meta { min-width: 0; }
   .title { font-weight: 600; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .active .title { color: var(--accent); }
+  .active .title { color: var(--accent-text); }
   .sub { color: var(--text-2); font-size: 13px; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 </style>

@@ -39,8 +39,10 @@ export class Fluid {
   private to: RGB[] = [];
   private mixStart = 0;
   private raf = 0;
-  private t0 = performance.now();
   private speed: number;
+  private moving = true;
+  private time = 0;
+  private lastFrame = performance.now();
 
   constructor(private canvas: HTMLCanvasElement, colors: RGB[], private scale = 0.5) {
     const gl = canvas.getContext('webgl', { antialias: false, premultipliedAlpha: false });
@@ -71,6 +73,11 @@ export class Fluid {
     this.from = colors;
     this.to = colors;
     this.speed = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0.15 : 1;
+  }
+
+  /** Off: the colours still follow the music, but nothing drifts. */
+  setMotion(on: boolean) {
+    this.moving = on;
   }
 
   setColors(colors: RGB[]) {
@@ -108,7 +115,10 @@ export class Fluid {
       gl.viewport(0, 0, w, h);
     }
     gl.uniform2f(this.uRes, w, h);
-    gl.uniform1f(this.uTime, ((performance.now() - this.t0) / 1000) * this.speed);
+    const now = performance.now();
+    if (this.moving) this.time += ((now - this.lastFrame) / 1000) * this.speed;
+    this.lastFrame = now;
+    gl.uniform1f(this.uTime, this.time);
     this.current().forEach((c, i) => gl.uniform3f(this.uCols[i], c[0] / 255, c[1] / 255, c[2] / 255));
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
   }

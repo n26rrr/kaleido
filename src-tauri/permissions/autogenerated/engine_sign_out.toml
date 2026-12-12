@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-engine-sign-out"
+description = "Enables the engine_sign_out command without any pre-configured scope."
+commands.allow = ["engine_sign_out"]
+
+[[permission]]
+identifier = "deny-engine-sign-out"
+description = "Denies the engine_sign_out command without any pre-configured scope."
+commands.deny = ["engine_sign_out"]

@@ -1,0 +1,137 @@
+/* Built-in themes. Each one overrides the tokens in tokens.css; colours that follow
+   the music are set from src/lib/theme/look.svelte.ts. :where() keeps their priority
+   at plain :root level, so user.css can still override them. */
+
+:root:where([data-theme='midnight']) {
+  --bg: #000;
+  --popover: #0d0e13;
+  --row-fade: #0b0c10;
+  --bar: rgba(10, 11, 15, 0.88);
+  --drawer: rgba(8, 9, 13, 0.94);
+  --backdrop: none;
+}
+
+:root:where([data-theme='synthwave']) {
+  --bg: #120727;
+  --tint: 255 190 246;
+  --text: #ffeefb;
+  --text-2: rgba(255, 224, 248, 0.7);
+  --text-3: rgba(255, 210, 244, 0.47);
+  --popover: #260f47;
+  --row-fade: #271044;
+  --bar: color-mix(in srgb, var(--accent-deep) 45%, rgba(30, 10, 60, 0.82));
+  --backdrop:
+    radial-gradient(48% 34% at 62% 74%, color-mix(in srgb, var(--accent-2) 42%, transparent), transparent 72%),
+    linear-gradient(180deg, #150833 0%, #2b0d52 45%, #5b1466 74%, #1c0838 74.2%, #14062b 100%);
+}
+:root:where([data-theme='synthwave']) .backdrop::after {
+  content: '';
+  position: absolute;
+  inset: 74% -60% -60%;
+  background:
+    repeating-linear-gradient(90deg, color-mix(in srgb, var(--accent) 60%, transparent) 0 2px, transparent 2px 90px),
+    repeating-linear-gradient(0deg, color-mix(in srgb, var(--accent) 60%, transparent) 0 2px, transparent 2px 60px);
+  transform: perspective(260px) rotateX(58deg);
+  transform-origin: 50% 0;
+  opacity: 0.5;
+}
+
+:root:where([data-theme='vinyl']) {
+  --bg: #1a120d;
+  --tint: 255 222 178;
+  --text: #f8ebd8;
+  --text-2: rgba(248, 232, 208, 0.7);
+  --text-3: rgba(246, 226, 196, 0.48);
+  --popover: #2d2018;
+  --row-fade: #2b1f17;
+  --font-display: 'Sitka Heading', 'Sitka', Georgia, 'Times New Roman', serif;
+  --bar: color-mix(in srgb, var(--accent-deep) 45%, rgba(34, 23, 16, 0.88));
+  --backdrop:
+    radial-gradient(60% 50% at 90% -10%, color-mix(in srgb, var(--accent) 24%, transparent), transparent 70%),
+    repeating-radial-gradient(circle at 100% 100%, rgba(255, 220, 170, 0.035) 0 1px, transparent 1px 7px);
+}
+
+:root:where([data-theme='terminal']) {
+  --bg: #040805;
+  --tint: 120 255 160;
+  --text: #c8fbd4;
+  --text-2: rgba(176, 244, 194, 0.72);
+  --text-3: rgba(150, 226, 170, 0.5);
+  --popover: #0a150d;
+  --row-fade: #0a130c;
+  --font-display: 'Cascadia Mono', 'Cascadia Code', Consolas, monospace;
+  --font-ui: 'Cascadia Mono', 'Cascadia Code', Consolas, monospace;
+  --r-sm: 2px;
+  --r-md: 3px;
+  --r-lg: 4px;
+  --r-xl: 4px;
+  --r-item: 3px;
+  --r-panel: 4px;
+  --r-pill: 3px;
+  --bar: rgba(5, 14, 8, 0.92);
+  --drawer: rgba(5, 14, 8, 0.96);
+  --knob: #8dffab;
+  --knob-ink: #04140a;
+  --backdrop:
+    radial-gradient(70% 60% at 50% 0%, color-mix(in srgb, var(--accent) 10%, transparent), transparent 75%),
+    repeating-linear-gradient(180deg, rgba(120, 255, 160, 0.028) 0 1px, transparent 1px 3px);
+}
+:root:where([data-theme='terminal']) :is(h1, h2, h3) { letter-spacing: -0.06em; }
+
+:root:where([data-theme='aurora']) {
+  --bg: #050f19;
+  --tint: 190 240 255;
+  --text: #eefbfa;
+  --text-2: rgba(222, 246, 248, 0.68);
+  --text-3: rgba(206, 238, 244, 0.45);
+  --popover: #0e202d;
+  --row-fade: #10222d;
+  --bar: color-mix(in srgb, var(--accent-deep) 45%, rgba(8, 24, 36, 0.8));
+  --backdrop: linear-gradient(180deg, #06121f, #050f19 60%, #071a22);
+}
+:root:where([data-theme='aurora']) .backdrop::before,
+:root:where([data-theme='aurora']) .backdrop::after {
+  content: '';
+  position: absolute;
+  inset: -30% -20% 35%;
+  background:
+    radial-gradient(38% 46% at 30% 45%, color-mix(in srgb, var(--accent) 46%, transparent), transparent 72%),
+    radial-gradient(34% 40% at 68% 34%, color-mix(in srgb, var(--accent-2) 42%, transparent), transparent 72%);
+  transform: skewY(-8deg);
+  animation: aurora 24s ease-in-out infinite alternate;
+}
+:root:where([data-theme='aurora']) .backdrop::after {
+  background: radial-gradient(40% 34% at 52% 52%, color-mix(in srgb, var(--accent-3) 34%, transparent), transparent 72%);
+  animation-duration: 33s;
+  animation-direction: alternate-reverse;
+}
+@keyframes aurora {
+  from { transform: translateX(-7%) skewY(-8deg) scaleY(0.9); }
+  to { transform: translateX(7%) skewY(-3deg) scaleY(1.15); }
+}
+
+:root:where([data-theme='daylight']) {
+  color-scheme: light;
+  --bg: #f6f3ee;
+  --tint: 42 30 66;
+  --surface: rgb(var(--tint) / 0.05);
+  --surface-hover: rgb(var(--tint) / 0.085);
+  --line: rgb(var(--tint) / 0.12);
+  --text: #1b1823;
+  --text-2: rgba(27, 24, 35, 0.72);
+  --text-3: rgba(27, 24, 35, 0.58);
+  --nav-btn: rgb(255 255 255 / 0.7);
+  --field: rgb(255 255 255 / 0.7);
+  --field-focus: #fff;
+  --hero-shadow: none;
+  --popover: #fffdf9;
+  --row-fade: #e9e5e0;
+  --bar: color-mix(in srgb, var(--accent) 9%, rgba(255, 253, 249, 0.9));
+  --drawer: color-mix(in srgb, var(--accent) 5%, rgba(255, 253, 249, 0.96));
+  --knob: #1b1823;
+  --knob-ink: #fff;
+  --hero-text: #1b1823;
+  --hero-glow: 48%;
+  --hero-deep: 0%;
+  --accent-text: color-mix(in srgb, var(--accent) 60%, #14101f);
+}

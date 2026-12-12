@@ -1,15 +1,17 @@
 <script lang="ts">
   import { ArrowDownToLine, LoaderCircle } from '@lucide/svelte';
   import { fly } from 'svelte/transition';
+  import { nameFromNotes, releaseLabel } from '../lib/release';
   import { installUpdate, updates } from '../lib/updates.svelte';
 </script>
 
 {#if updates.available}
-  {@const v = updates.available.version}
+  {@const v = releaseLabel(updates.available.version, updates.available.notes)}
+  {@const name = nameFromNotes(updates.available.notes)}
   <div class="upd" transition:fly={{ y: 16, duration: 350 }}>
     <div class="wide">
-      <div class="t">Update ready</div>
-      <div class="s">Kaleido {v} is out. It installs in a few seconds and reopens where you left off.</div>
+      <div class="t">{name ? `${name} is here` : 'Update ready'}</div>
+      <div class="s">Kaleido {updates.available.version} is ready. It installs in a few seconds and reopens where you left off.</div>
       {#if updates.error}<div class="err">Couldn't install: {updates.error}</div>{/if}
       <button class="btn" disabled={updates.installing} onclick={installUpdate}>
         {#if updates.installing}<LoaderCircle size={16} class="spin" /> Updating…{:else}<ArrowDownToLine size={16} /> Update now{/if}
@@ -25,6 +27,7 @@
 <style>
   .upd { margin-top: 12px; flex: none; }
   .wide {
+    color: #fff;
     padding: 14px 16px 16px;
     border-radius: var(--r-lg);
     background: linear-gradient(140deg, color-mix(in srgb, var(--brand-aqua) 30%, #14121d), color-mix(in srgb, var(--brand-violet) 40%, #14121d));
@@ -38,7 +41,7 @@
   .mini {
     display: none;
     position: relative;
-    width: 50px; height: 50px; border-radius: 14px; place-items: center;
+    width: 50px; height: 50px; border-radius: var(--r-item); place-items: center;
     color: #fff;
     background: linear-gradient(140deg, color-mix(in srgb, var(--brand-aqua) 45%, #14121d), color-mix(in srgb, var(--brand-violet) 55%, #14121d));
   }

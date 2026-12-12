@@ -1,6 +1,6 @@
 # Generates the Kaleido app icons (PNG sizes + multi-resolution icon.ico) into src-tauri/icons.
 #  1. Renders tools/icon.html to a 1024x1024 PNG with headless Microsoft Edge
-#     (part of Windows), so the SVG blend modes look exactly like in the app.
+#     (part of Windows), once as it is and once with a firmer edge for the small sizes.
 #  2. Scales it down with System.Drawing and packs the .ico.
 # To use your own artwork instead: `cargo tauri icon path\to\1024x1024.png`
 param(
@@ -16,16 +16,20 @@ $edge = @("${env:ProgramFiles(x86)}\Microsoft\Edge\Application\msedge.exe", "$en
     Where-Object { Test-Path $_ } | Select-Object -First 1
 if (-not $edge) { throw 'Microsoft Edge not found' }
 
-$master = Join-Path $OutDir 'icon-1024.png'
 $profileDir = Join-Path ([IO.Path]::GetTempPath()) "kaleido-icon-$PID"
 $url = ([Uri](Resolve-Path $Source).Path).AbsoluteUri
+function Get-Master([string]$Name, [string]$Variant) {
+$master = Join-Path ([IO.Path]::GetTempPath()) "kaleido-$Name-$PID.png"
 & $edge --headless=new --disable-gpu --hide-scrollbars --no-first-run "--user-data-dir=$profileDir" `
-    --default-background-color=00000000 --window-size=1024,1024 "--screenshot=$master" $url | Out-Null
+    --default-background-color=00000000 --window-size=1024,1024 "--screenshot=$master" "$url$Variant" | Out-Null
 for ($i = 0; $i -lt 40 -and -not (Test-Path $master); $i++) { Start-Sleep -Milliseconds 250 }
 Remove-Item -Recurse -Force $profileDir -ErrorAction SilentlyContinue
 if (-not (Test-Path $master)) { throw 'Edge did not produce a screenshot' }
+return [System.Drawing.Image]::FromFile($master)
+}
 
-$src = [System.Drawing.Image]::FromFile($master)
+$large = Get-Master 'icon' ''
+$small = Get-Master 'icon-small' '#small'
 
 function Get-PngBytes([int]$size) {
     $bmp = New-Object System.Drawing.Bitmap $size, $size, ([System.Drawing.Imaging.PixelFormat]::Format32bppArgb)
@@ -35,6 +39,7 @@ function Get-PngBytes([int]$size) {
     $g.PixelOffsetMode = 'HighQuality'
     $g.CompositingQuality = 'HighQuality'
     $g.Clear([System.Drawing.Color]::Transparent)
+    $src = if ($size -le 48) { $small } else { $large }
     $g.DrawImage($src, 0, 0, $size, $size)
     $g.Dispose()
     $ms = New-Object System.IO.MemoryStream
@@ -66,6 +71,7 @@ foreach ($img in $images) { $bw.Write($img) }
 $bw.Flush()
 [System.IO.File]::WriteAllBytes((Join-Path $OutDir 'icon.ico'), $ms.ToArray())
 $bw.Dispose()
-$src.Dispose()
+$large.Dispose(); $small.Dispose()
+Remove-Item (Join-Path ([IO.Path]::GetTempPath()) "kaleido-icon*-$PID.png") -ErrorAction SilentlyContinue
 
 Get-ChildItem $OutDir | Select-Object Name, Length
