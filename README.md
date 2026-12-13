@@ -62,17 +62,13 @@ Bright paper, neon grid, true black, northern lights, warm record sleeves or gre
 
 1. Download **`Kaleido_x.y.z_x64-setup.exe`** from the [latest release](https://github.com/n26rrr/kaleido/releases/latest).
 2. Run it. It installs just for you, so it doesn't need admin rights, and it adds Start menu and desktop shortcuts.
-3. Windows SmartScreen may say it "protected your PC", because the installer isn't code-signed yet (see below). Choose **More info → Run anyway**.
+3. Windows SmartScreen may say it "protected your PC", because the installer isn't code-signed. Choose **More info → Run anyway**.
 
 After that, Kaleido keeps itself up to date: when a new release is out, an update card appears in the sidebar.
 
 You can use Kaleido without signing in. Sign in with your Google account (sidebar → **Sign in**) for your own mixes, library and playlists. With YouTube Music Premium there are no ads.
 
 To uninstall, go to **Windows Settings → Apps → Installed apps**.
-
-### Code signing policy
-
-Kaleido is applying to [SignPath Foundation](https://signpath.org) for free code signing, provided by [SignPath.io](https://signpath.io). Until that's approved, the installer isn't signed. The [code signing policy](CODE_SIGNING.md) says how releases are made and who approves them, and the [privacy policy](PRIVACY.md) says what Kaleido sends and to whom.
 
 ## Keyboard
 
@@ -163,12 +159,11 @@ Pick a theme and accent colour in **Settings → Appearance**. To go further, op
 - **Google says "This browser or app may not be secure".** Try again after a moment.
 - **Reset everything.** Delete `%LOCALAPPDATA%\app.kaleido.desktop` (your sign-in) and `%APPDATA%\app.kaleido.desktop` (user.css and window state).
 
-## License and policies
+## License and privacy
 
 Kaleido is open source under the [MIT License](LICENSE). It covers Kaleido itself, not the album artwork in the screenshots.
 
-- [Code signing policy](CODE_SIGNING.md)
-- [Privacy policy](PRIVACY.md): no tracking, no servers of its own
+The [privacy policy](PRIVACY.md) says what it sends and to whom: no tracking, no servers of its own.
 
 ---
 
