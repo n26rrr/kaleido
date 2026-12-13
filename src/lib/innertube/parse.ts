@@ -3,7 +3,7 @@
 // its response shapes, this is the only file that should need editing.
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import type {
-  Account, ArtistPage, Card, CardKind, Collection, HomeFeed, PlainLyrics, QueueResult, Ref, SearchResults, Shelf, Track,
+  Account, ArtistPage, Card, CardKind, Collection, HomeFeed, PlainLyrics, PlaylistChoice, QueueResult, Ref, SearchResults, Shelf, Track,
 } from './models';
 
 // ---------------------------------------------------------------- helpers
@@ -93,6 +93,40 @@ function cardKind(pt: string | undefined, subtitle: string): CardKind {
 const isOfficial = (t?: string) => t === 'MUSIC_VIDEO_TYPE_OMV' || t === 'MUSIC_VIDEO_TYPE_OFFICIAL_SOURCE_MUSIC';
 const isVideoType = (t?: string) => isOfficial(t) || t === 'MUSIC_VIDEO_TYPE_UGC';
 
+/** Calls `visit` on every object in a response, whatever page it belongs to. */
+function walk(o: any, visit: (o: any) => void) {
+  if (!o || typeof o !== 'object') return;
+  if (!Array.isArray(o)) visit(o);
+  for (const k in o) walk(o[k], visit);
+}
+
+/** The songs in a response that say whether you like them. Works on any page. */
+export function likesIn(j: any): Record<string, boolean> {
+  const out: Record<string, boolean> = {};
+  walk(j, (o) => {
+    const b = o.likeButtonRenderer;
+    if (b?.target?.videoId && b.likeStatus) out[b.target.videoId] = b.likeStatus === 'LIKE';
+    // A menu entry instead of a button: it offers the opposite of what's set now.
+    const m = o.toggleMenuServiceItemRenderer;
+    const now = m?.defaultServiceEndpoint?.likeEndpoint;
+    const then = m?.toggledServiceEndpoint?.likeEndpoint;
+    const id = now?.target?.videoId;
+    if (!id || id in out) return;
+    if (now.status === 'LIKE') out[id] = false;
+    else if (now.status === 'INDIFFERENT' && then?.status === 'LIKE') out[id] = true;
+  });
+  return out;
+}
+
+/** Only your own playlists come with a way to edit or delete them. */
+function isOwn(menu: any): boolean {
+  let own = false;
+  walk(menu, (o) => {
+    if (o.deletePlaylistEndpoint || o.playlistEditorEndpoint) own = true;
+  });
+  return own;
+}
+
 // ---------------------------------------------------------------- items
 
 interface ItemCtx {
@@ -130,6 +164,7 @@ export function parseListItem(r: any, ctx: ItemCtx = {}): { track?: Track; card?
         isVideo: meta.typeLabel === 'Video' || meta.typeLabel === 'Episode' || isVideoType(vType),
         official: isOfficial(vType) || undefined,
         plays: meta.plays,
+        setVideoId: r.playlistItemData?.playlistSetVideoId,
       },
     };
   }
@@ -143,6 +178,7 @@ export function parseListItem(r: any, ctx: ItemCtx = {}): { track?: Track; card?
         thumb,
         browseId: be.browseId,
         playlistId: playEp?.watchPlaylistEndpoint?.playlistId,
+        own: isOwn(r.menu) || undefined,
       },
     };
   }
@@ -172,7 +208,7 @@ export function parseTwoRow(r: any): Card | undefined {
     };
   }
   if (!be) return undefined;
-  return { kind: cardKind(pageType(be), subtitle), title, subtitle, thumb, browseId: be.browseId, playlistId };
+  return { kind: cardKind(pageType(be), subtitle), title, subtitle, thumb, browseId: be.browseId, playlistId, own: isOwn(r.menu) || undefined };
 }
 
 function parseShelfItems(contents: any[], ctx: ItemCtx = {}): { cards: Card[]; tracks: Track[] } {
@@ -302,6 +338,7 @@ export function parseCollection(j: any, id: string): Collection {
     artists,
     tracks,
     continuation: continuationOf(list),
+    own: !!headerWrap?.musicEditablePlaylistDetailHeaderRenderer || undefined,
   };
 }
 
@@ -408,6 +445,20 @@ export function parseLibrary(j: any): Card[] {
     cards.push(...c);
   }
   return cards;
+}
+
+/** Listening history: one shelf per day ("Today", "Yesterday"…). */
+export const parseHistory = (j: any): Shelf[] => parseShelves(firstTabSections(j)).filter((s) => s.tracks.length);
+
+/** The playlists a song can be added to. */
+export function parsePlaylistChoices(j: any): PlaylistChoice[] {
+  const out: PlaylistChoice[] = [];
+  walk(j, (o) => {
+    const p = o.playlistAddToOptionRenderer;
+    if (p?.playlistId && !out.some((x) => x.id === p.playlistId))
+      out.push({ id: p.playlistId, title: text(p.title), thumb: bestThumb(p), has: p.containsSelectedVideos === 'ALL' });
+  });
+  return out;
 }
 
 /** Account menu → who is signed in. */

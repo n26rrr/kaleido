@@ -1,10 +1,9 @@
 <script lang="ts">
   import { onDestroy } from 'svelte';
-  import { api } from '../lib/innertube/api';
-  import type { Track } from '../lib/innertube/models';
-  import { activeIndex, fetchLyrics, splitLyric, wordFill, type LyricParts, type Lyrics } from '../lib/lyrics';
+  import { activeIndex, splitLyric, wordFill, type LyricParts, type Lyrics } from '../lib/lyrics';
   import { player } from '../lib/player/player.svelte';
   import { settings } from '../lib/settings.svelte';
+  import { trackLyrics } from '../lib/tracklyrics';
 
   let lyrics = $state<Lyrics | null>(null);
   let status = $state<'loading' | 'ok' | 'none'>('loading');
@@ -17,27 +16,6 @@
   const synced = $derived<LyricParts[]>(lyrics?.synced?.map((l) => splitLyric(l.text)) ?? []);
   const plain = $derived<LyricParts[]>(lyrics?.plain && !lyrics.synced?.length ? lyrics.plain.split(/\r?\n/).map(splitLyric) : []);
 
-  async function load(t: Track): Promise<Lyrics | null> {
-    const found = await fetchLyrics({
-      title: t.title,
-      artist: t.artists[0]?.name ?? '',
-      album: t.album?.name,
-      duration: t.duration || player.duration || undefined,
-    });
-    if (found?.synced?.length) return found;
-    // Fall back to the music service's own (unsynced) lyrics.
-    try {
-      const q = await api.next({ videoId: t.videoId });
-      if (q.lyricsId) {
-        const p = await api.lyrics(q.lyricsId);
-        if (p) return { plain: p.text, source: p.source.replace(/^Source:\s*/, '') };
-      }
-    } catch {
-      /* no lyrics */
-    }
-    return found;
-  }
-
   $effect(() => {
     const t = player.current;
     if (!t) return;
@@ -46,7 +24,7 @@
     lyrics = null;
     active = -1;
     box?.scrollTo({ top: 0 });
-    load(t).then((l) => {
+    void trackLyrics(t).then((l) => {
       if (player.current?.videoId !== id) return;
       lyrics = l;
       status = l ? 'ok' : 'none';
@@ -165,13 +143,12 @@
     padding: 10px 0;
     transform-origin: left center;
     transform: scale(0.94);
-    opacity: 0.55;
-    filter: blur(0.6px);
-    transition: transform 0.5s var(--spring), opacity 0.4s, filter 0.4s;
+    opacity: 0.8;
+    transition: transform 0.5s var(--spring), opacity 0.4s;
   }
-  .line:hover { opacity: 0.9; filter: none; }
-  .line.past { opacity: 0.42; }
-  .line.active { transform: scale(1); opacity: 1; filter: none; }
+  .line.past { opacity: 0.5; }
+  .line:hover { opacity: 1; }
+  .line.active { transform: scale(1); opacity: 1; }
   .main, .bg { display: block; }
   /* Backing vocals: their own, smaller line under the main one. */
   .bg {
@@ -185,7 +162,7 @@
   /* Each word carries its own gradient, so wrapped lines fill one after another. */
   .w {
     --lit: #fff;
-    --dim: rgba(255, 255, 255, 0.32);
+    --dim: rgba(255, 255, 255, 0.45);
     color: transparent;
     background: linear-gradient(
       90deg,
@@ -197,8 +174,7 @@
     -webkit-box-decoration-break: clone;
     box-decoration-break: clone;
   }
-  .bg .w { --dim: rgba(255, 255, 255, 0.26); --lit: rgba(255, 255, 255, 0.92); }
-  .active .main { filter: drop-shadow(0 0 22px color-mix(in srgb, var(--accent) 55%, transparent)); }
+  .bg .w { --dim: rgba(255, 255, 255, 0.4); --lit: rgba(255, 255, 255, 0.92); }
   .dots { color: rgba(255, 255, 255, 0.4); font-size: 24px; letter-spacing: 0.3em; }
   .active .dots { color: #fff; }
   .plain {

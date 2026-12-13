@@ -3,6 +3,8 @@
   import { invoke } from '@tauri-apps/api/core';
   import { LoaderCircle } from '@lucide/svelte';
   import { onDestroy } from 'svelte';
+  import { cast } from '../lib/cast/cast.svelte';
+  import { closeDialog, dialog } from '../lib/dialog.svelte';
   import { call, engine } from '../lib/engine.svelte';
   import { closeMenu, currentMenu, menu, openMenuAt } from '../lib/menu.svelte';
   import { player } from '../lib/player/player.svelte';
@@ -12,7 +14,7 @@
   /**
    * The space YouTube's own player fills. The player is a separate page that Rust
    * lays over this box (see video.rs), so nothing of ours can be drawn on top of it.
-   * Where the right-click menu is open, the player gets a hole for it to show through.
+   * Where the right-click menu or a dialog is open, the player gets a hole for it to show through.
    * In full screen the bottom `bar` pixels are left uncovered for the controls.
    */
   let { bar = 0, onactivity }: { bar?: number; onactivity?: () => void } = $props();
@@ -34,7 +36,7 @@
     const r = slot.getBoundingClientRect();
     const full = ui.fullscreen;
     const k = devicePixelRatio; // Windows wants real pixels
-    const m = document.getElementById('kaleido-menu');
+    const m = document.getElementById('kaleido-dialog') ?? document.getElementById('kaleido-menu') ?? document.getElementById('kaleido-cast');
     const mr = m?.getBoundingClientRect();
     const hole = m && mr ? { x: (mr.x - r.x) * k, y: (mr.y - r.y) * k, w: mr.width * k, h: mr.height * k, radius: parseFloat(getComputedStyle(m).borderTopLeftRadius) * k || 0 } : null;
     const rect = { x: r.x * k, y: r.y * k, w: r.width * k, h: r.height * k, radius: full ? 0 : parseFloat(getComputedStyle(slot).borderTopLeftRadius) * k || 0, cut: full ? bar * k : 0, hole };
@@ -58,6 +60,8 @@
   const un = listen<string>('ui://video', ({ payload }) => {
     onactivity?.();
     if (menu.open && payload !== 'move') return closeMenu();
+    if (cast.menu && payload !== 'move') return void (cast.menu = null);
+    if (dialog.open) return payload === 'click' || payload === 'escape' ? closeDialog() : undefined;
     if (payload === 'click' || payload === 'space') player.toggle();
     else if (payload === 'dblclick' || payload === 'fullscreen') setFullscreen(!ui.fullscreen);
     else if (payload === 'escape') { if (ui.fullscreen) setFullscreen(false); else ui.nowPlaying = false; }

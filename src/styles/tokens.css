@@ -1,33 +1,25 @@
-/* Design tokens. Accent colours follow the current track's artwork and animate
-   between songs (registered with @property so they can transition). */
-@property --accent { syntax: '<color>'; inherits: true; initial-value: rgb(139 92 255); }
-@property --accent-2 { syntax: '<color>'; inherits: true; initial-value: rgb(255 92 138); }
-@property --accent-3 { syntax: '<color>'; inherits: true; initial-value: rgb(46 230 197); }
-@property --accent-deep { syntax: '<color>'; inherits: true; initial-value: rgb(22 12 40); }
+/* Design tokens. The look is flat: one accent colour, a deep shade of it for the
+   background, and containers in between (Material 3 Expressive). The accent colours are
+   registered with @property so they can fade from one to the next. */
+@property --accent { syntax: '<color>'; inherits: true; initial-value: rgb(185 167 255); }
+@property --accent-2 { syntax: '<color>'; inherits: true; initial-value: rgb(142 120 235); }
+@property --accent-3 { syntax: '<color>'; inherits: true; initial-value: rgb(92 76 160); }
+@property --accent-deep { syntax: '<color>'; inherits: true; initial-value: rgb(23 17 44); }
 
-/* Kaleido brand: ultraviolet #8B5CFF, coral #FF5C8A, tangerine #FFB547, aqua #2EE6C5. */
 :root {
-  --brand-violet: #8b5cff;
-  --brand-coral: #ff5c8a;
-  --brand-tangerine: #ffb547;
-  --brand-aqua: #2ee6c5;
-  --bg: #0a0910;
-  --accent-ink: #ffffff;
-  --backdrop:
-    radial-gradient(60% 50% at 85% -10%, color-mix(in srgb, var(--accent-2) 30%, transparent), transparent 70%),
-    radial-gradient(50% 45% at 20% 110%, color-mix(in srgb, var(--accent) 22%, transparent), transparent 70%),
-    radial-gradient(40% 40% at 60% 60%, color-mix(in srgb, var(--accent-3) 8%, transparent), transparent 70%);
+  --accent-ink: #0b0b12;
+  --backdrop: none;
 
-  --font-brand: 'Bricolage Grotesque Variable', 'Segoe UI', sans-serif;
-  --font-display: 'Bricolage Grotesque Variable', 'Segoe UI Variable Display', 'Segoe UI', sans-serif;
-  --font-ui: 'Inter Variable', 'Segoe UI Variable Text', 'Segoe UI', sans-serif;
+  /* One typeface everywhere. The two names are kept for user.css. */
+  --font-ui: 'Google Sans Flex Variable', 'Segoe UI Variable Text', 'Segoe UI', sans-serif;
+  --font-display: var(--font-ui);
 
   --r-sm: 10px;
-  --r-md: 16px;
+  --r-md: 18px;
   --r-lg: 24px;
-  --r-xl: 34px;
-  --r-item: 14px;
-  --r-panel: 26px;
+  --r-xl: 32px;
+  --r-item: 16px;
+  --r-panel: 28px;
   --r-pill: 999px;
 
   --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
@@ -35,9 +27,10 @@
 
   --sidebar-w: 248px;
   --topbar-h: 64px;
-  --player-h: 92px;
+  --player-h: 96px;
   --gutter: 40px;
-
+}
+:root, .np {
   transition: --accent 1.4s var(--ease), --accent-2 1.4s var(--ease), --accent-3 1.4s var(--ease), --accent-deep 1.4s var(--ease);
 }
 
@@ -46,31 +39,34 @@
    (Now Playing sits on the artwork's colours). */
 :root, .on-dark {
   color-scheme: dark;
+  --bg: color-mix(in srgb, var(--accent-deep) 40%, #08080b);
   /* Overlays, lines and hovers are this colour at low strength. */
   --tint: 255 255 255;
-  --surface: rgb(var(--tint) / 0.045);
-  --surface-hover: rgb(var(--tint) / 0.085);
+  --surface: color-mix(in srgb, var(--accent) 7%, transparent);
+  --surface-hover: color-mix(in srgb, var(--accent) 13%, transparent);
   --line: rgb(var(--tint) / 0.08);
-  --text: #f6f5fb;
-  --text-2: rgba(246, 245, 251, 0.66);
-  --text-3: rgba(246, 245, 251, 0.42);
+  --text: #f5f3fb;
+  --text-2: rgba(245, 243, 251, 0.68);
+  --text-3: rgba(245, 243, 251, 0.5);
   /* Accent-coloured text and icons. */
   --accent-text: var(--accent);
-  /* Play button and slider handles. */
-  --knob: #fff;
+  /* Containers in a quiet shade of the accent, and what sits on them. */
+  --tonal-low: color-mix(in srgb, var(--accent) 10%, transparent);
+  --tonal: color-mix(in srgb, var(--accent) 19%, transparent);
+  --tonal-hover: color-mix(in srgb, var(--accent) 29%, transparent);
+  --on-tonal: color-mix(in srgb, var(--accent) 45%, var(--text));
+  /* The play button. */
+  --play: var(--accent);
+  --play-ink: var(--accent-ink);
+  /* Messages at the bottom. */
+  --knob: #f5f3fb;
   --knob-ink: #0b0b12;
-  --nav-btn: rgba(0, 0, 0, 0.28);
-  --field: rgb(var(--tint) / 0.08);
-  --field-focus: rgb(var(--tint) / 0.13);
-  --hero-shadow: 0 6px 40px rgba(0, 0, 0, 0.3);
-  --popover: #1d1b29;
-  /* What track rows fade into behind their buttons. */
-  --row-fade: #1c1b24;
-  --bar: color-mix(in srgb, var(--accent-deep) 55%, rgba(16, 16, 24, 0.82));
-  --drawer: color-mix(in srgb, var(--accent-deep) 40%, rgba(16, 16, 24, 0.9));
-  --hero-text: #fff;
-  --hero-glow: 75%;
-  --hero-deep: 90%;
+  --nav-btn: var(--surface-hover);
+  --field: var(--surface-hover);
+  --field-focus: var(--tonal);
+  --popover: color-mix(in srgb, var(--accent) 11%, var(--bg));
+  --bar: color-mix(in srgb, var(--accent) 13%, var(--bg));
+  --drawer: color-mix(in srgb, var(--accent) 7%, var(--bg));
 }
 .on-dark { color: var(--text); }
 

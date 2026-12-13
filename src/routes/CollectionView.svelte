@@ -1,16 +1,19 @@
 <script lang="ts">
-  import { Play, Shuffle } from '@lucide/svelte';
+  import { Play, Shuffle, Trash2 } from '@lucide/svelte';
   import { onDestroy } from 'svelte';
   import HeroHeader from '../components/HeroHeader.svelte';
   import ListTools from '../components/ListTools.svelte';
   import SignInCard from '../components/SignInCard.svelte';
   import TrackRow from '../components/TrackRow.svelte';
+  import { openDialog } from '../lib/dialog.svelte';
   import { engine } from '../lib/engine.svelte';
   import { api } from '../lib/innertube/api';
-  import type { Card, Collection } from '../lib/innertube/models';
+  import type { Card, Collection, Track } from '../lib/innertube/models';
   import { openArtist } from '../lib/nav.svelte';
   import { player } from '../lib/player/player.svelte';
+  import { playlists } from '../lib/playlists.svelte';
   import { settings } from '../lib/settings.svelte';
+  import { toast } from '../lib/toast.svelte';
   import { arrange, NO_SORT, SORTS, type SortKey } from '../lib/tracklist';
 
   let { id, seed }: { id: string; seed?: Card } = $props();
@@ -95,6 +98,25 @@
     });
   }
 
+  async function remove(t: Track) {
+    const cid = id;
+    if (!col) return;
+    const at = col.tracks.indexOf(t);
+    col = { ...col, tracks: col.tracks.filter((x) => x !== t) };
+    try {
+      await playlists.remove(cid, t);
+      toast(`Removed “${t.title}”`);
+      // The heading counts the songs too; YouTube needs a moment for that.
+      setTimeout(async () => {
+        const c = cid === id && (await api.collection(cid).catch(() => null));
+        if (c && cid === id && col) col = { ...col, subtitle: c.subtitle, secondSubtitle: c.secondSubtitle, thumb: c.thumb };
+      }, 2500);
+    } catch {
+      if (cid === id && col) col = { ...col, tracks: [...col.tracks.slice(0, at), t, ...col.tracks.slice(at)] };
+      toast(`Couldn't remove “${t.title}”. Try again`);
+    }
+  }
+
   async function playAll(shuffle: boolean) {
     if (!shown.length) return;
     if (arranged || shuffle) await loadAll();
@@ -118,6 +140,9 @@
       <Play size={18} fill="currentColor" strokeWidth={0} /> Play
     </button>
     <button class="btn btn-ghost" disabled={!col?.tracks.length} onclick={() => playAll(true)}><Shuffle size={17} /> Shuffle</button>
+    {#if col?.own}
+      <button class="btn btn-ghost" onclick={() => openDialog({ kind: 'delete', id, title })}><Trash2 size={17} /> Delete</button>
+    {/if}
   </HeroHeader>
 
   {#if col?.description}
@@ -132,7 +157,7 @@
     {#if !engine.loggedIn}
       <div class="needs"><SignInCard big /></div>
     {:else}
-      <p class="muted">This one's empty.</p>
+      <p class="muted">{col.own ? 'Nothing in here yet. Right-click any song and choose “Add to playlist…”.' : "This one's empty."}</p>
     {/if}
   {:else}
     {#if !isAlbum}
@@ -140,7 +165,8 @@
     {/if}
     <div class="tracks">
       {#each shown as t, i}
-        <TrackRow track={t} index={i + 1} showArt={!isAlbum} showAlbum={!isAlbum} onplay={() => play(i)} />
+        <TrackRow track={t} index={i + 1} showArt={!isAlbum} showAlbum={!isAlbum} onplay={() => play(i)}
+          remove={col.own && t.setVideoId ? { label: 'Remove from this playlist', run: () => remove(t) } : undefined} />
       {:else}
         <p class="muted nomatch">{col.continuation ? 'Looking through the rest of the playlist…' : `Nothing here matches “${query}”.`}</p>
       {/each}
@@ -150,7 +176,7 @@
 </div>
 
 <style>
-  .strong { font-weight: 700; color: var(--hero-text); }
+  .strong { font-weight: 700; color: var(--text); }
   .btn:disabled { opacity: 0.5; pointer-events: none; }
   .desc {
     display: -webkit-box;
@@ -166,7 +192,6 @@
     margin: -6px 0 26px;
   }
   .desc.expanded { -webkit-line-clamp: unset; line-clamp: unset; }
-  .tracks { margin: 0 -14px; }
   .sk { display: flex; flex-direction: column; gap: 10px; }
   .sk .row { height: 54px; }
   .muted { color: var(--text-2); font-size: 16px; }

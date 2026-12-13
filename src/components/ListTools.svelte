@@ -122,14 +122,15 @@
     height: 40px;
     padding: 0 14px;
     border-radius: var(--r-pill);
-    background: var(--surface-hover);
-    color: var(--text);
+    background: var(--tonal);
+    color: var(--on-tonal);
     font-weight: 600;
     font-size: 13.5px;
     white-space: nowrap;
   }
-  .pill:hover { background: rgb(var(--tint) / 0.14); }
-  .pill.on { box-shadow: inset 0 0 0 1.5px var(--accent); }
+  .dir { border-radius: min(var(--r-item), 13px); }
+  .pill:hover { background: var(--tonal-hover); }
+  .pill.on { background: var(--accent); color: var(--accent-ink); }
   .menu {
     position: absolute;
     top: calc(100% + 8px);

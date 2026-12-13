@@ -1,7 +1,8 @@
 <script lang="ts">
   import { Megaphone, SkipForward } from '@lucide/svelte';
   import { fly } from 'svelte/transition';
-  import { showAd } from '../lib/engine.svelte';
+  import { cast } from '../lib/cast/cast.svelte';
+  import { openSkip } from '../lib/dialog.svelte';
   import { player } from '../lib/player/player.svelte';
   import { ui } from '../lib/ui.svelte';
   import { fmtTime } from '../lib/util';
@@ -9,24 +10,17 @@
   /**
    * Says that an ad is playing, what comes after it, and whether it can be skipped yet.
    * Skipping happens on YouTube's own button: in the video when it's showing, otherwise
-   * in a small window with YouTube's player.
+   * in a pop-up with YouTube's player. (Outside Now Playing the bottom bar says it all.)
    */
-  let { floating = false }: { floating?: boolean } = $props();
-
   const ad = $derived(player.ad);
   const next = $derived(player.current);
   const left = $derived(ad?.d ? Math.max(0, ad.d - ad.t) : null);
   const pct = $derived(ad?.d ? Math.min(100, (ad.t / ad.d) * 100) : 0);
-  const onScreen = $derived(ui.nowPlaying && player.video === 'on');
-  let opened = $state(false);
-  // A second ad needs its own Skip.
-  $effect(() => {
-    if (!ad?.skippable) opened = false;
-  });
+  const onScreen = $derived(ui.nowPlaying && player.picture);
 </script>
 
 {#if ad}
-  <div class="ad" class:floating class:ready={ad.skippable} transition:fly={{ y: floating ? 24 : 8, duration: 320 }}>
+  <div class="ad" class:ready={ad.skippable} transition:fly={{ y: 8, duration: 320 }}>
     <span class="icon"><Megaphone size={19} strokeWidth={2.3} /></span>
     <div class="text">
       <div class="head">
@@ -34,16 +28,17 @@
         {#if left !== null}<span class="left">{fmtTime(left)} left</span>{/if}
       </div>
       <div class="next">
-        {#if opened}Press Skip in YouTube's window
-        {:else if next}Then: {next.title}{/if}
+        {#if next}Then: {next.title}{/if}
       </div>
     </div>
     {#if ad.skippable && onScreen}
       <span class="wait on">Press Skip on the video</span>
     {:else if ad.skippable}
-      <button class="skip" title="Opens YouTube's player so you can press its Skip button" onclick={() => { opened = true; void showAd(); }}>
-        {opened ? 'Show again' : 'Skip ad'} <SkipForward size={15} fill="currentColor" />
+      <button class="skip" title="Shows YouTube's player so you can press its Skip button" onclick={openSkip}>
+        Skip ad <SkipForward size={15} fill="currentColor" />
       </button>
+    {:else if cast.on}
+      <span class="wait">On {cast.on.name}</span>
     {:else}
       <span class="wait">{ad.skipIn ? `Skip in ${ad.skipIn}` : 'No skip yet'}</span>
     {/if}
@@ -60,11 +55,6 @@
     background: #1d1808; color: #fff;
     box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--ad) 45%, transparent);
   }
-  .floating {
-    position: absolute; z-index: 26; left: 50%; bottom: calc(var(--player-h) + 26px); margin-left: calc(min(430px, 100vw - 28px) / -2);
-    width: min(430px, calc(100vw - 28px));
-    box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--ad) 45%, transparent), 0 22px 50px -14px rgba(0, 0, 0, 0.75);
-  }
   .icon { width: 38px; height: 38px; flex: none; display: grid; place-items: center; border-radius: min(12px, var(--r-item)); background: var(--ad); color: #1d1500; }
   .text { flex: 1; min-width: 0; }
   .head { display: flex; align-items: baseline; gap: 8px; white-space: nowrap; }
@@ -72,7 +62,7 @@
   .left { font-size: 13px; color: rgba(255, 255, 255, 0.75); font-variant-numeric: tabular-nums; }
   .next { margin-top: 1px; font-size: 13px; color: rgba(255, 255, 255, 0.75); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .wait {
-    flex: none; padding: 8px 14px; border-radius: var(--r-pill); font-size: 13px; font-weight: 650; white-space: nowrap;
+    flex: 0 1 auto; max-width: 45%; overflow: hidden; text-overflow: ellipsis; padding: 8px 14px; border-radius: var(--r-pill); font-size: 13px; font-weight: 650; white-space: nowrap;
     font-variant-numeric: tabular-nums; background: rgba(255, 255, 255, 0.1); color: rgba(255, 255, 255, 0.75);
   }
   .wait.on { background: var(--ad); color: #1d1500; }

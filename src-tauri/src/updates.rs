@@ -50,6 +50,7 @@ pub async fn update_check(app: AppHandle, pending: State<'_, Pending>) -> Result
 pub async fn update_install(app: AppHandle, pending: State<'_, Pending>) -> Result<(), String> {
     let update = pending.0.lock().unwrap().take().ok_or("no update pending")?;
     crate::diag::log(&app, "rust", &format!("installing update {}", update.version));
+    crate::mini::leave(&app);
     let _ = tauri_plugin_window_state::AppHandleExt::save_window_state(&app, crate::window_state_flags());
     update
         .download_and_install(|_, _| {}, || {})

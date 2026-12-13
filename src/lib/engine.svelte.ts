@@ -24,6 +24,8 @@ export interface EngineState {
   /** Ad number adN of adOf in this break. */
   adN?: number;
   adOf?: number;
+  /** A message from the speaker or TV we're casting to: its name and what it says. */
+  lounge?: [string, Record<string, string>];
 }
 
 interface Reply {
@@ -32,7 +34,7 @@ interface Reply {
   data: string;
 }
 
-/** consent: YouTube's cookie-choice page is open in its own window, waiting on the user. */
+/** consent: YouTube's cookie-choice page is open, waiting on the user. */
 export const engine = $state({
   /** YouTube Music is loaded and answering. Briefly false again while signing in or out. */
   ready: false,
@@ -82,6 +84,7 @@ listen<{ ready: boolean; loggedIn: boolean }>('engine://ready', ({ payload }) =>
   diag(`engine://ready event ${JSON.stringify(payload)}`);
   setStatus(payload);
 });
+listen<boolean>('engine://consent', ({ payload }) => (engine.consent = payload));
 // Don't rely on catching the one-off ready event: keep asking until ready.
 let polls = 0;
 async function pollStatus() {
@@ -146,5 +149,6 @@ export function onEngineState(fn: (s: EngineState) => void) {
 
 export const signOut = () => invoke('engine_sign_out');
 export const showLogin = () => invoke('engine_show_login');
-/** Opens YouTube's own ad player in a small window, where the user can press Skip. */
+/** Gets YouTube's own ad player ready for an EngineSlot, and puts it away again. */
 export const showAd = () => invoke('engine_show_ad');
+export const hideAd = () => invoke('engine_hide_ad');

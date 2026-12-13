@@ -1,6 +1,6 @@
 [package]
 name = "kaleido"
-version = "0.5.1"
+version = "0.6.0"
 description = "A fast, good-looking YouTube Music player for Windows"
 license = "MIT"
 edition = "2021"
@@ -21,6 +21,9 @@ tauri-plugin-updater = "2"
 tauri-plugin-autostart = "2"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
+# Google Cast, see src/cast.rs.
+native-tls = "0.2"
+socket2 = "0.6"
 
 # Windows media controls (SMTC) and audio-session branding, see src/media_session.rs.
 [target.'cfg(windows)'.dependencies]
@@ -33,6 +36,7 @@ windows = { version = "0.62", features = [
   "Win32_Media_Audio",
   "Win32_System_Com",
   "Win32_System_Diagnostics_ToolHelp",
+  "Win32_System_Pipes",
   "Win32_System_Registry",
   "Win32_System_WinRT",
   "Win32_UI_Shell",

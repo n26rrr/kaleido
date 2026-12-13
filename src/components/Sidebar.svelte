@@ -1,11 +1,11 @@
 <script lang="ts">
-  import { House, Library, LogIn, PanelLeftClose, PanelLeftOpen, Search, Settings } from '@lucide/svelte';
+  import { History, House, Library, LogIn, PanelLeftClose, PanelLeftOpen, Plus, Search, Settings } from '@lucide/svelte';
   import { MediaQuery } from 'svelte/reactivity';
   import { engine, showLogin } from '../lib/engine.svelte';
-  import { api } from '../lib/innertube/api';
-  import type { Card } from '../lib/innertube/models';
-  import { cardMenu, openMenu } from '../lib/menu.svelte';
+  import { openDialog } from '../lib/dialog.svelte';
+  import { cardMenu, newPlaylist, openMenu } from '../lib/menu.svelte';
   import { nav } from '../lib/nav.svelte';
+  import { playlists } from '../lib/playlists.svelte';
   import { settings } from '../lib/settings.svelte';
   import Artwork from './Artwork.svelte';
   import Logo from './Logo.svelte';
@@ -17,17 +17,16 @@
     { name: 'home', label: 'Home', icon: House },
     { name: 'search', label: 'Search', icon: Search },
     { name: 'library', label: 'Library', icon: Library },
+    { name: 'history', label: 'History', icon: History },
   ] as const;
 
   // A narrow window has no room for labels, whatever was chosen.
   const narrow = new MediaQuery('max-width: 980px');
   const rail = $derived(narrow.current || settings.sidebarCollapsed);
 
-  let playlists = $state<Card[]>([]);
   $effect(() => {
     nav.epoch;
-    if (engine.ready && engine.loggedIn) api.library('playlists').then((p) => (playlists = p)).catch(() => (playlists = []));
-    else playlists = [];
+    void playlists.load().catch(() => {});
   });
 
   function go(name: (typeof items)[number]['name']) {
@@ -64,9 +63,12 @@
 
   <div class="section">
     {#if engine.loggedIn}
-      <div class="heading">Your playlists</div>
-      <div class="list">
-        {#each playlists as p}
+      <div class="heading">
+        <span>Your playlists</span>
+        <button class="add" title="New playlist" aria-label="New playlist" onclick={() => openDialog({ kind: 'create' })}><Plus size={17} /></button>
+      </div>
+      <div class="list" role="presentation" oncontextmenu={(e) => openMenu(e, [[newPlaylist]])}>
+        {#each playlists.all as p (p.browseId ?? p.title)}
           <button
             class="pl"
             class:active={nav.route.name === 'collection' && nav.route.id === p.browseId}
@@ -114,6 +116,7 @@
     gap: 10px;
     padding: 0 4px 0 10px;
     flex: none;
+    color: var(--accent-text);
   }
   .word { font-size: 29px; pointer-events: none; }
   .mini { display: none; pointer-events: none; }
@@ -126,6 +129,7 @@
   .fold:hover { color: var(--text); background: var(--surface); }
   nav { display: flex; flex-direction: column; gap: 4px; margin: 8px 0 22px; }
   .item {
+    flex: none;
     display: flex;
     align-items: center;
     gap: 14px;
@@ -135,42 +139,51 @@
     font-weight: 600;
     font-size: 15px;
     color: var(--text-2);
-    transition: color 0.15s, background 0.15s;
+    transition: color 0.15s, background 0.15s, border-radius 0.3s var(--spring);
   }
   .item:hover { color: var(--text); background: var(--surface); }
   .item.active {
-    color: var(--text);
-    background: color-mix(in srgb, var(--accent) 20%, transparent);
+    color: var(--on-tonal);
+    background: var(--tonal);
+    border-radius: min(var(--r-pill), 24px);
   }
-  .item.active :global(svg) { color: color-mix(in srgb, var(--accent) 70%, var(--text)); }
   .section { flex: 1; min-height: 0; display: flex; flex-direction: column; padding-bottom: 12px; }
-  .heading { font-size: 12px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--text-3); padding: 0 12px 10px; }
+  .heading { display: flex; align-items: center; justify-content: space-between; font-size: 15px; font-weight: 700; padding: 0 4px 6px 12px; }
+  .add { width: 30px; height: 30px; display: grid; place-items: center; border-radius: var(--r-item); color: var(--text-3); }
+  .add:hover { color: var(--text); background: var(--surface); }
   .list { overflow-y: auto; min-height: 0; display: flex; flex-direction: column; gap: 2px; }
   .pl { display: flex; align-items: center; gap: 12px; padding: 6px 8px; border-radius: var(--r-item); text-align: left; }
   .pl:hover { background: var(--surface); }
-  .pl.active { background: var(--surface-hover); }
+  .pl.active { background: var(--tonal); }
   .pa { width: 42px; flex: none; }
   .pt { min-width: 0; display: flex; flex-direction: column; }
   .ptitle { font-weight: 600; font-size: 13.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .psub { font-size: 12px; color: var(--text-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .signin-mini { display: none; }
-  .foot { flex: none; padding: 8px 0 12px; border-top: 1px solid var(--line); }
+  .foot { flex: none; padding: 8px 0 12px; }
   .foot .item { width: 100%; }
 
   /* Icons only: chosen with the button, or because the window is narrow. */
   .rail { width: 76px; padding: 0 12px; align-items: center; }
   .rail .brand { padding: 0; justify-content: center; }
   .rail .mini { display: block; }
-  .rail :is(.word, .item span, .heading, .pt, .card-wide) { display: none; }
+  .rail :is(.word, .item span, .heading span, .pt, .card-wide) { display: none; }
+  .rail .heading { padding: 0 0 6px; }
+  .rail .add { width: 44px; height: 36px; }
   .rail nav { align-items: center; }
-  .rail .item { width: 50px; height: 50px; padding: 0; justify-content: center; }
-  .rail .signin-mini {
+  .rail .item { width: 56px; height: 46px; padding: 0; justify-content: center; }
+  .rail .signin-mini, .rail .signin-mini:hover {
     display: flex;
-    color: #fff;
-    background: linear-gradient(140deg, color-mix(in srgb, var(--accent) 55%, #15131f), color-mix(in srgb, var(--accent-2) 55%, #15131f));
+    background: var(--accent);
+    color: var(--accent-ink);
   }
   .rail .section { align-items: center; width: 100%; }
   .rail .list { align-items: center; scrollbar-width: none; }
   .rail .pl { padding: 4px; }
   .rail .pa { width: 44px; }
+  @media (max-height: 560px) {
+    nav { margin: 0 0 4px; }
+    .section { padding-bottom: 0; }
+    .foot { padding: 4px 0; }
+  }
 </style>

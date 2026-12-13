@@ -58,7 +58,7 @@
 
 <div class="home">
   <section class="hello rise">
-    <h1><span class="grad">{greeting()}</span></h1>
+    <h1><span class="tone">{greeting()}</span></h1>
     <p>{engine.loggedIn ? 'Fresh picks, made from what you love.' : 'Dive in: trending sounds, moods and classics.'}</p>
   </section>
 
@@ -85,14 +85,7 @@
 
 <style>
   .hello { padding: clamp(6px, 2cqi, 18px) 0 clamp(24px, 4.5cqi, 40px); }
-  h1 { font-size: clamp(40px, 9cqi, 104px); font-weight: 800; line-height: 0.95; letter-spacing: -0.045em; }
-  .grad {
-    padding-right: 0.06em; /* the tight spacing would clip the last letter */
-    background: linear-gradient(100deg, var(--accent) 0%, var(--accent-2) 55%, var(--accent-3) 100%);
-    -webkit-background-clip: text;
-    background-clip: text;
-    color: transparent;
-  }
+  h1 { font-size: clamp(36px, 7cqi, 76px); font-weight: 750; letter-spacing: -0.03em; line-height: 1; }
   p { color: var(--text-2); font-size: clamp(15px, 2.2cqi, 18px); margin: 14px 0 0; }
   .sk-shelf { margin-bottom: 44px; }
   .sk-title { width: 260px; height: 30px; margin-bottom: 18px; }

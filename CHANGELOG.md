@@ -2,6 +2,46 @@
 
 Every big Kaleido release is named after an iconic album. The small ones are bonus tracks.
 
+## GUTS · 0.6.0 (2026-12-13)
+
+It takes guts to change your whole look. And to remember everything. Kaleido did both.
+
+### 💜 A whole new look
+
+- **Nearly black, a little purple.** The gradients have moved out. The covers do the talking now, and one soft purple shows you what to press.
+- **A player with some bounce.** Big rounded buttons that change shape when you press them, and a progress bar that ripples while the music plays. Hit pause and it calms down.
+- **Now Playing still belongs to the album.** One solid colour from the cover fills the whole screen, and the buttons wear lighter shades of it. The lyrics finally have nothing to compete with.
+- **Songs get their own space.** Every song in a list sits on its own rounded tile, easier to spot and easier to grab.
+- **One font, everywhere.** Every theme, every page. And the headings have stopped SHOUTING.
+- **The side menu travels light.** Just icons from now on. Miss the names? The button on top brings them back, or press **Ctrl+B**.
+- **Midnight moved in with Kaleido.** The default theme is dark enough for the both of them, so now there are six.
+- **A purple suit for the icon.** In the taskbar, on your desktop and in the corner of the app.
+
+### ✨ New stuff
+
+- **An ad blocker, if you've got the guts.** It's in **Settings → Playback**, and it's off until you say so. It's against YouTube's rules, so Kaleido tells you about the risks first. Your call.
+- **Playlists, properly.** Make them, delete them, and add or take out songs. Right-click any song and choose **Add to playlist…**, or hit the **+** in the side menu.
+- **Pick up where you left off.** Close Kaleido mid-song and it comes back with the same queue, at the same spot, paused and ready.
+- **Drag to reorder.** Grab any song in the queue and drop it where you want it.
+- **Fun size.** Press **Ctrl+M** and Kaleido shrinks to a mini player that stays on top of everything else, with the cover, the buttons and the lyrics as they're sung. Drag it anywhere, and it remembers its spot.
+- **Listening history.** A new page for that song you loved on Tuesday and forgot by Wednesday. The Kaleido list stays on your PC, and signed in you can see your YouTube Music history too.
+- **Google Cast.** Hit the cast button next to the volume and send your music to a speaker or TV. Kaleido turns into the remote: queue, lyrics, volume and all.
+- **Discord status.** Show your friends what's playing. Off until you switch it on in Settings.
+- **Kaleido is open source, officially.** It now has an MIT license, plus a short and readable privacy policy.
+- **The grand tour.** New here? Kaleido shows you around the first time you open it. Been here a while? It's in **Settings → About** if you fancy a look.
+- **A calmer start.** Opening Kaleido shows a simple loading wheel instead of a big logo.
+- **Something shiny in Settings.** Scroll down to **About** and see if you've got the guts to try them all on.
+
+### 🐛 Bugs squashed
+
+- **Hearts that tell the truth.** Songs you'd already liked showed an empty heart. Now they show the love they deserve.
+- **Video to Song without the rewind.** Switching between **Song** and **Video** often threw you back to the start. Now you stay where you were, even when one is longer than the other.
+- **No more doubles.** **Play next** on a song that was already in the queue added it twice. Now it just moves up.
+- **Windows that stay home.** Skipping an ad used to open a second window, and so did YouTube's cookie question on your first launch. Both now happen inside Kaleido.
+- **One ad notice, not two.** The pop-up over the app is gone. The bar at the bottom counts down the ad and gives you **Skip ad** when YouTube allows it.
+- **Room to sign in.** The sign-in button in the side menu got squashed in small windows. It has its shape back.
+- **The slogan has left the building.** It's gone from the installer details too.
+
 ## Graduation · 0.5.1 (2026-12-12)
 
 The bonus track. Graduation had a few notes out of tune, so we went back to the studio, and came out with some new toys too.

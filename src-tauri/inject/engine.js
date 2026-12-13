@@ -15,6 +15,23 @@
   // before the site's own listeners.
   window.addEventListener('beforeunload', (e) => e.stopImmediatePropagation(), true);
 
+  // Ad blocker. What a song's ads are comes along in YouTube's answer to "play this":
+  // take that list out before the player reads it, and it goes straight to the song.
+  // Off unless switched on in Settings; the answers are then left exactly as they are.
+  let blockAds = false;
+  const AD_LISTS = ['adPlacements', 'adSlots', 'playerAds', 'adBreakHeartbeatParams'];
+  function withoutAds(answer) {
+    if (!blockAds || !answer || typeof answer !== 'object') return answer;
+    for (const a of [answer, answer.playerResponse]) {
+      if (a && typeof a === 'object' && a.playabilityStatus) for (const k of AD_LISTS) delete a[k];
+    }
+    return answer;
+  }
+  const parse = JSON.parse;
+  JSON.parse = function () { return withoutAds(parse.apply(this, arguments)); };
+  const json = Response.prototype.json;
+  Response.prototype.json = function () { return json.apply(this, arguments).then(withoutAds); };
+
   const invoke = (cmd, args) => window.__TAURI_INTERNALS__.invoke(cmd, args);
   const mp = () => document.getElementById('movie_player');
   const video = () => document.querySelector('video');
@@ -73,10 +90,26 @@
       rate = r;
       mp().setPlaybackRate(r);
     },
+    ads: ({ block }) => {
+      blockAds = !!block;
+      return true;
+    },
     // Music video on screen (see video.rs), and the picture quality to ask for.
     videoView: ({ on, quality }) => {
       if (quality) videoQuality = quality;
       setVideoView(!!on);
+      return true;
+    },
+    // Google Cast: YouTube Music is open on a speaker or TV (see cast.rs), this
+    // page is its remote.
+    loungeOpen: ({ screenId }) => openLounge(screenId),
+    loungeSend: ({ name, params }) => {
+      if (!lounge) throw new Error('not casting');
+      return lounge.send(name, params || {});
+    },
+    loungeClose: () => {
+      if (lounge) lounge.close();
+      lounge = null;
       return true;
     },
     signIn: () => {
@@ -103,12 +136,170 @@
     adView: (on) => setAdView(on),
   };
 
+  // ---------------------------------------------------------------- Google Cast
+
+  // The "lounge" is how YouTube's own site and apps control YouTube on another
+  // screen: messages go through YouTube, over a long-running request per direction.
+  // What arrives is handed to the UI as it is (src/lib/cast/remote.ts).
+  const LOUNGE = '/api/lounge';
+  const query = (o) => new URLSearchParams(o).toString();
+  const FORM = { 'Content-Type': 'application/x-www-form-urlencoded' };
+  const pause = (ms) => new Promise((r) => setTimeout(r, ms));
+  const loungeSays = (name, params) => invoke('engine_state', { state: { videoId: '', lounge: [name, params || {}] } }).catch(() => {});
+  let lounge = null;
+
+  // Signed in, the music is played as you (that's what Premium hangs on), and the
+  // site then sends these along with its sign-in cookies.
+  async function loungeHeaders() {
+    const auth = await authHeader();
+    if (!auth) return {};
+    const cookie = (n) => (document.cookie.match(new RegExp(`(?:^|; )${n}=([^;]+)`)) || [])[1] || '';
+    const b64 = (s) => btoa(s).replace(/\+/g, '-').replace(/\//g, '_');
+    const xsrf = b64(`,${b64(cookie('SAPISID') || cookie('__Secure-1PAPISID'))},${b64(cookie('__Secure-3PAPISID'))}`);
+    return { Authorization: auth, 'X-Goog-AuthUser': '0', 'X-Origin': location.origin, 'x-youtube-lounge-xsrf-token': xsrf };
+  }
+
+  // Messages come as "<length>\n[[number, [name, params]], …]", any number in a row.
+  function readMessages(text) {
+    const out = [];
+    for (;;) {
+      const nl = text.indexOf('\n');
+      const end = nl + 1 + Number(text.slice(0, nl));
+      if (nl < 0 || text.length < end) return [out, text];
+      out.push(...JSON.parse(text.slice(nl + 1, end)));
+      text = text.slice(end);
+    }
+  }
+
+  async function openLounge(screenId) {
+    if (lounge) lounge.close();
+    const l = new Lounge(screenId);
+    lounge = l;
+    await l.connect();
+    void l.listen();
+    return true;
+  }
+
+  class Lounge {
+    constructor(screenId) {
+      this.screenId = screenId;
+      this.closed = false;
+      this.stop = new AbortController();
+      this.queue = Promise.resolve();
+      this.id = crypto.randomUUID();
+    }
+
+    request(extra, body) {
+      return loungeHeaders().then((auth) =>
+        fetch(`${LOUNGE}/bc/bind?${query({ ...this.who, ...extra, zx: Math.random().toString(36).slice(2) })}`, {
+          method: body ? 'POST' : 'GET',
+          credentials: 'include',
+          headers: body ? { ...FORM, ...auth } : auth,
+          body: body && query(body),
+          signal: this.stop.signal,
+        }));
+    }
+
+    async connect() {
+      const r = await fetch(`${LOUNGE}/pairing/get_lounge_token_batch`, { method: 'POST', headers: FORM, body: query({ screen_ids: this.screenId }), signal: this.stop.signal });
+      const screen = r.ok && (await r.json()).screens[0];
+      if (!screen) throw new Error(`YouTube doesn't know this device (${r.status})`);
+      this.who = {
+        device: 'REMOTE_CONTROL', id: this.id, name: 'Kaleido', app: 'youtube.m-desktop', theme: 'm', capabilities: 'que,mlm',
+        mdxVersion: 3, pairing_type: 'cast', authuser: 0, loungeIdToken: screen.loungeToken, VER: 8, v: 2,
+      };
+      this.rid = Math.floor(Math.random() * 80000) + 1000;
+      this.sent = this.last = 0;
+      const b = await this.request({ RID: this.rid++, CVER: 1, t: 1 }, { count: 0 });
+      if (!b.ok) throw new Error(`YouTube refused the connection (${b.status})`);
+      this.session = {};
+      this.take(readMessages(await b.text())[0]);
+      if (!this.session.SID) throw new Error('no answer from YouTube');
+    }
+
+    take(messages) {
+      for (const [n, [name, params]] of messages) {
+        this.last = n;
+        if (name === 'c') this.session.SID = params;
+        else if (name === 'S') this.session.gsessionid = params;
+        else if (name !== 'noop' && !this.closed) loungeSays(name, params);
+      }
+    }
+
+    // YouTube ends each request after a while; the next one carries on from there.
+    async listen() {
+      let fails = 0;
+      while (!this.closed) {
+        try {
+          const r = await this.request({ ...this.session, RID: 'rpc', AID: this.last, CI: 0, TYPE: 'xmlhttp' });
+          if (!r.ok) throw new Error(`HTTP ${r.status}`);
+          const reader = r.body.getReader();
+          const decoder = new TextDecoder();
+          let text = '';
+          for (;;) {
+            const { done, value } = await reader.read();
+            if (done) break;
+            fails = 0;
+            const [messages, rest] = readMessages(text + decoder.decode(value, { stream: true }));
+            text = rest;
+            this.take(messages);
+          }
+          await pause(250);
+        } catch (e) {
+          if (this.closed) return;
+          diag(`casting: ${e && e.message}; trying again`);
+          if (++fails > 5) {
+            this.close();
+            loungeSays('closed');
+            return;
+          }
+          await pause(500 * 2 ** fails);
+          // Start over: the old session may be gone.
+          if (!this.closed) await this.again().catch(() => {});
+        }
+      }
+    }
+
+    async again() {
+      await this.connect();
+      await this.post('getNowPlaying', {});
+    }
+
+    async post(name, params) {
+      const body = { count: 1, ofs: this.sent++, req0__sc: name };
+      for (const k of Object.keys(params)) body[`req0_${k}`] = params[k];
+      const r = await this.request({ ...this.session, RID: this.rid++, AID: this.last }, body);
+      if (!r.ok) throw new Error(`YouTube didn't pass that on (${r.status})`);
+      return true;
+    }
+
+    // One at a time, in order.
+    send(name, params) {
+      const done = this.queue.then(() => this.post(name, params)).catch(async (e) => {
+        if (this.closed) throw e;
+        await this.connect();
+        return this.post(name, params);
+      });
+      this.queue = done.catch(() => {});
+      return done;
+    }
+
+    close() {
+      if (this.closed) return;
+      this.closed = true;
+      if (this.session && this.session.SID) {
+        void this.request({ ...this.session, RID: this.rid++, AID: this.last, TYPE: 'terminate', clientDisconnectReason: 'MDX_SESSION_DISCONNECT_REASON_DISCONNECTED_BY_USER' }, { count: 0 }).catch(() => {});
+      }
+      setTimeout(() => this.stop.abort(), 1500);
+    }
+  }
+
   // Ads (served to listeners without Premium) play in the same <video> element.
-  // We never skip or hide them; we just report them so the UI can say "Ad"
-  // and so the end of an ad isn't mistaken for the end of the song.
+  // With the ad blocker off, or when one gets past it, we report them so the UI can
+  // say "Ad" and so the end of an ad isn't mistaken for the end of the song.
   const adShowing = () => !!mp() && mp().classList.contains('ad-showing');
   // YouTube's own Skip button. We never click it: it only accepts real clicks,
-  // so "Skip ad" in our UI shows this window with just the player in it and
+  // so "Skip ad" in our UI shows this page with just the player in it and
   // the user presses YouTube's Skip themselves.
   const skipButton = () =>
     Array.from(document.querySelectorAll('.ytp-ad-skip-button-modern, .ytp-skip-ad-button, .ytp-ad-skip-button')).find(shownInPlayer) || null;
@@ -139,8 +330,8 @@
     return { skipIn: skipIn, adN: pod ? Number(pod[1]) : 1, adOf: pod ? Number(pod[2]) : 1 };
   }
 
-  // "Ad view" and "video view": the YouTube player alone, filling the (then
-  // visible) engine window.
+  // "Ad view" and "video view": the YouTube player alone, filling the
+  // space Kaleido shows this page in.
   const PLAYER_VIEW_CSS = [
     'html.kaleido-player ytmusic-player-page#player-page{z-index:2147483646!important;visibility:visible!important;background:#000!important;transform:none!important;transition:none!important;animation:none!important;contain:none!important;inset:0!important;width:100vw!important;height:100vh!important}',
     'html.kaleido-player #main-panel{transform:none!important}',
@@ -369,7 +560,7 @@
     const KEYS = { ' ': 'space', k: 'space', Escape: 'escape', ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down', f: 'fullscreen', F11: 'fullscreen' };
     window.addEventListener('keydown', (e) => {
       const name = KEYS[e.key];
-      if (!videoView || !name) return;
+      if (!name || !(videoView || (adView && name === 'escape'))) return;
       swallow(e);
       send(name);
     }, true);

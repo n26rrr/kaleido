@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-engine-place"
+description = "Enables the engine_place command without any pre-configured scope."
+commands.allow = ["engine_place"]
+
+[[permission]]
+identifier = "deny-engine-place"
+description = "Denies the engine_place command without any pre-configured scope."
+commands.deny = ["engine_place"]

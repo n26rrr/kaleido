@@ -6,24 +6,21 @@
 <head>
 <meta charset="utf-8" />
 <style>
-  @font-face { font-family: 'Bricolage Grotesque Variable'; font-weight: 200 800; src: url('../node_modules/@fontsource-variable/bricolage-grotesque/files/bricolage-grotesque-latin-wght-normal.woff2') format('woff2'); }
-  @font-face { font-family: 'Inter Variable'; font-weight: 100 900; src: url('../node_modules/@fontsource-variable/inter/files/inter-latin-wght-normal.woff2') format('woff2'); }
+  @font-face { font-family: 'Google Sans Flex'; font-weight: 1 1000; src: url('../node_modules/@fontsource-variable/google-sans-flex/files/google-sans-flex-latin-wght-normal.woff2') format('woff2'); }
   html, body { margin: 0; overflow: hidden; background: transparent; }
   section { display: none; position: absolute; left: 0; top: 0; overflow: hidden; isolation: isolate; border-radius: 32px; }
   section:target { display: block; }
 
   #banner {
-    width: 1280px; height: 620px; color: #fff;
-    background:
-      radial-gradient(60% 80% at 100% 100%, rgba(255, 156, 92, 0.95), transparent 70%),
-      radial-gradient(55% 70% at 55% 105%, rgba(236, 72, 128, 0.9), transparent 72%),
-      radial-gradient(60% 90% at 100% 0%, rgba(120, 58, 190, 0.9), transparent 70%),
-      linear-gradient(160deg, #170a33 0%, #3a1560 45%, #7c2479 100%);
+    width: 1280px; height: 620px; color: #f4f1ff; background: #0e0c18;
   }
-  .eq { position: absolute; left: 0; right: 0; bottom: 0; height: 170px; display: flex; align-items: flex-end; gap: 10px; padding: 0 30px; z-index: -1; opacity: 0.13; }
-  .eq i { flex: 1; border-radius: 12px 12px 0 0; background: linear-gradient(#fff, rgba(255, 255, 255, 0.1)); }
+  /* Big soft shapes, as in the app: rounded, flat, one colour. */
+  .shape { position: absolute; z-index: -2; background: #1a1630; }
+  .s1 { width: 760px; height: 760px; border-radius: 240px; right: -120px; top: -70px; transform: rotate(-14deg); }
+  .eq { position: absolute; left: 0; right: 0; bottom: 0; height: 170px; display: flex; align-items: flex-end; gap: 10px; padding: 0 30px; z-index: -1; opacity: 0.16; }
+  .eq i { flex: 1; border-radius: 12px 12px 0 0; background: #b9a7ff; }
   .word { position: absolute; left: 68px; top: 186px; width: 500px; }
-  .sub { position: absolute; left: 72px; top: 336px; font: 550 25px/1.4 'Inter Variable'; letter-spacing: -0.01em; color: rgba(255, 255, 255, 0.82); }
+  .sub { position: absolute; left: 72px; top: 336px; font: 500 26px/1.4 'Google Sans Flex'; letter-spacing: -0.01em; color: #cfc6ec; }
   .stage { position: absolute; left: 610px; top: 0; width: 900px; height: 620px; perspective: 2000px; }
   .win { position: absolute; width: 860px; border-radius: 16px; box-shadow: 0 60px 90px -20px rgba(10, 0, 30, 0.75), 0 0 0 1px rgba(255, 255, 255, 0.14); }
   .w1 { left: 96px; top: -86px; transform: rotateY(-20deg) rotateX(9deg) rotateZ(3deg); opacity: 0.96; }
@@ -31,14 +28,15 @@
 
   #themes { width: 1280px; height: 800px; background: #000; }
   .slice { position: absolute; inset: 0; background-size: 1280px 800px; }
-  .name { position: absolute; top: 590px; transform: translateX(-50%); padding: 8px 15px; border-radius: 99px; font: 650 16px 'Inter Variable'; color: #fff; background: #0b0b0d; box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.16); white-space: nowrap; }
+  .name { position: absolute; top: 608px; transform: translateX(-50%); padding: 8px 15px; border-radius: 99px; font: 650 16px 'Google Sans Flex'; color: #fff; background: #0e0c18; box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.16); white-space: nowrap; }
 </style>
 </head>
 <body>
   <section id="banner">
+    <div class="shape s1"></div>
     <div class="eq"></div>
     <div class="stage"><img class="win w1" src="../docs/screenshots/album.png" /><img class="win w2" src="../docs/screenshots/now-playing.png" /></div>
-    <img class="word" src="../docs/brand/kaleido-white.svg" />
+    <img class="word" src="../docs/brand/kaleido-purple.svg" />
     <div class="sub">A fast, good-looking<br />YouTube Music player for Windows</div>
   </section>
   <section id="themes"></section>
@@ -49,11 +47,10 @@
       eq.insertAdjacentHTML('beforeend', `<i style="height:${Math.min(100, h)}%"></i>`);
     }
     // One window, cut into slanted strips: one per theme.
-    const themes = ['kaleido', 'daylight', 'synthwave', 'midnight', 'aurora', 'vinyl', 'terminal'];
+    const themes = ['kaleido', 'daylight', 'synthwave', 'aurora', 'vinyl', 'terminal'];
     const box = document.getElementById('themes');
-    const lean = 130, unit = (1280 + lean) / 7;
-    // Uneven, so the album title stays in one typeface.
-    const widths = [1, 1, 1, 1, 1.25, 0.95, 0.8].map((v) => v * unit);
+    const lean = 130, unit = (1280 + lean) / themes.length;
+    const widths = [1.1, 1, 1.05, 1.05, 1, 0.8].map((v) => v * unit);
     const starts = widths.map((_, i) => widths.slice(0, i).reduce((a, c) => a + c, 0));
     themes.forEach((t, i) => {
       const a = starts[i], b = a + widths[i];
@@ -61,8 +58,8 @@
       box.insertAdjacentHTML('beforeend', `<div class="slice" style="background-image:url(../docs/screenshots/theme-${t}.jpg);clip-path:polygon(${pts})"></div>`);
     });
     themes.forEach((t, i) => {
-      const x = Math.min(1218, Math.max(62, starts[i] + widths[i] / 2 - lean * 0.6));
-      box.insertAdjacentHTML('beforeend', `<span class="name" style="left:${x}px">${t[0].toUpperCase() + t.slice(1)}</span>`);
+      const x = Math.min(1218, Math.max(62, starts[i] + widths[i] / 2 - lean * 0.6 + (t === 'daylight' ? 31 : 0)));
+      box.insertAdjacentHTML('beforeend', `<span class="name" style="left:${x}px;${t === 'kaleido' ? 'top:580px' : ''}">${t[0].toUpperCase() + t.slice(1)}</span>`);
     });
   </script>
 </body>

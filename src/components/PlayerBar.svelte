@@ -1,16 +1,19 @@
 <script lang="ts">
-  import { ChevronDown, Heart, ListMusic, MicVocal, Volume1, Volume2, VolumeX } from '@lucide/svelte';
+  import { ChevronDown, Heart, ListMusic, MicVocal, PictureInPicture2, Volume1, Volume2, VolumeX } from '@lucide/svelte';
   import { currentMenu, openMenu } from '../lib/menu.svelte';
+  import { openMini } from '../lib/mini.svelte';
   import { nav, openArtist } from '../lib/nav.svelte';
+  import { isLiked, toggleLike } from '../lib/likes.svelte';
   import { player } from '../lib/player/player.svelte';
   import { ui } from '../lib/ui.svelte';
   import Artwork from './Artwork.svelte';
+  import CastButton from './CastButton.svelte';
   import Controls from './Controls.svelte';
   import Progress from './Progress.svelte';
   import Slider from './Slider.svelte';
 
   const t = $derived(player.current);
-  const liked = $derived(t ? !!player.liked[t.videoId] : false);
+  const liked = $derived(isLiked(t));
   let preMute = 80;
   function toggleMute() {
     if (player.volume > 0) { preMute = player.volume; player.setVolume(0); }
@@ -38,7 +41,7 @@
           {/if}
         </div>
       </div>
-      <button class="icon-btn" class:on={liked} aria-label="Like" onclick={() => player.toggleLike(t)}>
+      <button class="icon-btn" class:on={liked} aria-label="Like" onclick={() => toggleLike(t)}>
         <Heart size={18} fill={liked ? 'currentColor' : 'none'} />
       </button>
     {:else}
@@ -48,7 +51,7 @@
 
   <div class="center">
     <Controls />
-    <Progress />
+    <Progress resting={ui.nowPlaying} />
   </div>
 
   <div class="right">
@@ -57,6 +60,10 @@
     </button>
     <button class="icon-btn" class:on={ui.queue} aria-label="Queue" title="Queue" onclick={() => (ui.queue = !ui.queue)}>
       <ListMusic size={19} />
+    </button>
+    <CastButton named />
+    <button class="icon-btn" aria-label="Mini player" title="Mini player (Ctrl+M)" disabled={!t} onclick={() => openMini()}>
+      <PictureInPicture2 size={18} />
     </button>
     <button class="icon-btn" aria-label="Mute" onclick={toggleMute}>
       {#if player.volume === 0}<VolumeX size={19} />{:else if player.volume < 50}<Volume1 size={19} />{:else}<Volume2 size={19} />{/if}
@@ -73,30 +80,28 @@
     z-index: 20;
     height: var(--player-h);
     margin: 0 14px 14px;
-    padding: 0 18px;
+    padding: 0 20px 0 18px;
     display: grid;
     grid-template-columns: minmax(220px, 1fr) minmax(360px, 1.3fr) minmax(220px, 1fr);
     align-items: center;
     gap: 20px;
     border-radius: var(--r-panel);
     background: var(--bar);
-    backdrop-filter: blur(28px) saturate(160%);
-    box-shadow: 0 0 0 1px rgb(var(--tint) / 0.07), 0 24px 60px -20px rgba(0, 0, 0, 0.8);
   }
-  .bar.ad { box-shadow: 0 0 0 1.5px rgb(255 197 51 / 0.5), 0 24px 60px -20px rgba(0, 0, 0, 0.8); }
+  .bar.ad { box-shadow: 0 0 0 1.5px rgb(255 197 51 / 0.5); }
   .left { display: flex; align-items: center; gap: 14px; min-width: 0; }
-  .art { position: relative; width: 60px; flex: none; border-radius: var(--r-item); box-shadow: 0 8px 24px -8px rgba(0,0,0,.7); }
+  .art { position: relative; width: 60px; flex: none; border-radius: var(--r-item); }
   .expand {
     position: absolute; inset: 0; display: grid; place-items: center; border-radius: var(--r-item);
     background: rgba(0, 0, 0, 0.45); opacity: 0; transition: opacity 0.15s; color: #fff;
   }
   .art:hover .expand { opacity: 1; }
   .meta { min-width: 0; }
-  .title { font-weight: 650; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .title { font-weight: 700; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .artists { font-size: 13px; color: var(--text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 2px; }
   .dot { margin: 0 5px; color: var(--text-3); }
-  .idle { color: var(--text-3); font-weight: 500; }
-  .center { display: flex; flex-direction: column; gap: 4px; align-items: center; }
+  .idle { color: var(--text-2); font-weight: 500; }
+  .center { display: flex; flex-direction: column; gap: 5px; align-items: center; min-width: 0; }
   .right { display: flex; align-items: center; justify-content: flex-end; gap: 4px; }
   .vol { width: 110px; margin-left: 4px; }
 

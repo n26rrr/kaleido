@@ -33,33 +33,35 @@ pub struct Status {
     pub consent: bool,
 }
 
+/// Only the backup window uses these two (see `pop_out`).
 const CONSENT_TITLE: &str = "Kaleido · Choose YouTube's cookie settings";
 
-/// Engine page finished loading. Brings YouTube's consent page to the front when
-/// it appears, and puts it away again once YouTube Music itself loads.
+/// Engine page finished loading. Has the UI show YouTube's consent page when it
+/// appears, and puts it away again once YouTube Music itself loads.
 pub fn page_loaded(app: &AppHandle, url: &tauri::Url) {
     let host = url.host_str().unwrap_or_default();
     let state = app.state::<EngineState>();
     let mut s = state.inner.lock().unwrap();
     if host.starts_with("consent.") {
-        if !s.consent {
-            s.consent = true;
-            s.ready = false;
-            crate::diag::log(app, "rust", "consent page: showing it to the user");
-            take_window(app);
+        // While signing in, it simply shows in the sign-in window.
+        if s.consent || s.login_in_progress {
+            return;
         }
-        if let Some(w) = app.get_webview_window(ENGINE) {
-            let _ = w.set_title(CONSENT_TITLE);
-            let _ = w.set_size(LogicalSize::new(560.0, 780.0));
-            let _ = w.center();
-            let _ = w.show();
-            let _ = w.set_focus();
+        s.consent = true;
+        s.ready = false;
+        crate::diag::log(app, "rust", "consent page: showing it to the user");
+        take_window(app);
+        // The UI makes room for it and answers with `engine_place`.
+        let _ = app.emit_to(UI, "engine://consent", true);
+        let visible = app.get_webview_window(UI).is_some_and(|w| w.is_visible().unwrap_or(false));
+        if !visible {
+            crate::show_ui(app);
         }
     } else if host == "music.youtube.com" && s.consent {
         s.consent = false;
         crate::diag::log(app, "rust", "consent done, back on YouTube Music");
-        if !s.login_in_progress {
-            hide_engine(app);
+        let _ = app.emit_to(UI, "engine://consent", false);
+        if !s.login_in_progress && !hide_engine(app) {
             crate::show_ui(app);
         }
     }
@@ -77,17 +79,35 @@ pub fn window_in_use(app: &AppHandle) -> bool {
 
 /// Turns the engine back into a window of its own if a music video was using it.
 /// Done right away, not queued: it hides the window, and callers show it next.
-fn take_window(app: &AppHandle) {
-    crate::video::detach(app);
+fn take_window(app: &AppHandle) -> bool {
+    crate::video::detach(app)
 }
 
 /// Puts the engine window away and restores its sign-in size and title.
-fn hide_engine(app: &AppHandle) {
+/// True if it was inside the UI window rather than a window of its own.
+fn hide_engine(app: &AppHandle) -> bool {
+    let inside = take_window(app);
+    if inside {
+        crate::video::focus(app, UI); // it may have had the keyboard
+    }
     if let Some(w) = app.get_webview_window(ENGINE) {
         let _ = w.hide();
         let _ = w.set_title(LOGIN_TITLE);
         let _ = w.set_size(LogicalSize::new(520.0, 760.0));
     }
+    inside
+}
+
+/// Backup for `engine_place`: the cookie page or the ad in a window of its own.
+fn pop_out(app: &AppHandle, consent: bool) {
+    take_window(app);
+    let Some(w) = app.get_webview_window(ENGINE) else { return };
+    let (title, width, height) = if consent { (CONSENT_TITLE, 560.0, 780.0) } else { (AD_TITLE, 640.0, 400.0) };
+    let _ = w.set_title(title);
+    let _ = w.set_size(LogicalSize::new(width, height));
+    let _ = w.center();
+    let _ = w.show();
+    let _ = w.set_focus();
 }
 
 #[derive(Clone, Serialize)]
@@ -221,8 +241,30 @@ pub fn engine_show_window(app: AppHandle) -> Result<(), String> {
     Ok(())
 }
 
-/// Shows YouTube's own ad player in a small window so the user can press its
-/// Skip button (YouTube accepts only real clicks there; we never click it).
+/// Puts YouTube's cookie page or ad player in the space the UI has made for it,
+/// or moves it there.
+#[tauri::command]
+pub async fn engine_place(app: AppHandle, slot: crate::video::Slot) {
+    let handle = app.clone();
+    let _ = app.run_on_main_thread(move || {
+        let s = *handle.state::<EngineState>().inner.lock().unwrap();
+        if s.login_in_progress || !(s.consent || s.ad_view) {
+            return; // finished in the meantime
+        }
+        match crate::video::place(&handle, slot) {
+            Ok(true) => crate::video::focus(&handle, ENGINE),
+            Ok(false) => {}
+            Err(e) => {
+                crate::diag::log(&handle, "rust", &format!("couldn't place the page, opening a window: {e}"));
+                pop_out(&handle, s.consent);
+            }
+        }
+    });
+}
+
+/// Gets YouTube's own ad player ready to show, so the user can press its Skip
+/// button (YouTube accepts only real clicks there; we never click it). The UI
+/// then says where it goes with `engine_place`.
 #[tauri::command]
 pub fn engine_show_ad(app: AppHandle, state: State<'_, EngineState>) -> Result<(), String> {
     {
@@ -233,14 +275,17 @@ pub fn engine_show_ad(app: AppHandle, state: State<'_, EngineState>) -> Result<(
         s.ad_view = true;
     }
     take_window(&app);
-    eval_engine(&app, "window.__engine && window.__engine.adView(true)")?;
-    let w = app.get_webview_window(ENGINE).ok_or("engine window missing")?;
-    let _ = w.set_title(AD_TITLE);
-    let _ = w.set_size(LogicalSize::new(640.0, 400.0));
-    let _ = w.center();
-    w.show().map_err(|e| e.to_string())?;
-    let _ = w.set_focus();
-    Ok(())
+    eval_engine(&app, "window.__engine && window.__engine.adView(true)")
+}
+
+/// The user closed the ad player without skipping.
+#[tauri::command]
+pub fn engine_hide_ad(app: AppHandle, state: State<'_, EngineState>) {
+    let was_ad_view = std::mem::take(&mut state.inner.lock().unwrap().ad_view);
+    if was_ad_view {
+        let _ = eval_engine(&app, "window.__engine && window.__engine.adView(false)");
+        hide_engine(&app);
+    }
 }
 
 /// The user closed the engine window (sign-in or ad view) themselves.
@@ -291,8 +336,7 @@ pub fn engine_ready(app: AppHandle, state: State<'_, EngineState>, logged_in: bo
 #[tauri::command]
 pub fn engine_ad_done(app: AppHandle, state: State<'_, EngineState>) {
     let was_ad_view = std::mem::take(&mut state.inner.lock().unwrap().ad_view);
-    if was_ad_view {
-        hide_engine(&app);
+    if was_ad_view && !hide_engine(&app) {
         crate::show_ui(&app);
     }
 }

@@ -1,10 +1,13 @@
 // Kaleido's right-click menu: what's in it for a song, a card, a text box or empty space.
 import {
-  ArrowLeft, ArrowRight, ClipboardPaste, Copy, Disc3, ExternalLink, Heart, HeartOff, Link, ListEnd, ListPlus, ListX, PanelLeftClose,
-  PanelLeftOpen, Pause, Play, Radio, RefreshCw, Scissors, Settings, SkipBack, SkipForward, TextSelect, User,
+  ArrowLeft, ArrowRight, ClipboardPaste, Copy, Disc3, ExternalLink, Heart, HeartOff, Link, ListEnd, ListMusic, ListPlus, ListX, PanelLeftClose,
+  PanelLeftOpen, Pause, PictureInPicture2, Play, Plus, Radio, RefreshCw, Scissors, Settings, SkipBack, SkipForward, TextSelect, Trash2, User,
 } from '@lucide/svelte';
+import { openDialog } from './dialog.svelte';
 import { engine } from './engine.svelte';
 import type { Card, Track } from './innertube/models';
+import { isLiked, toggleLike } from './likes.svelte';
+import { openMini } from './mini.svelte';
 import { nav, openArtist, openCard, quickPlay } from './nav.svelte';
 import { player } from './player/player.svelte';
 import { settings } from './settings.svelte';
@@ -93,23 +96,40 @@ function trackPlaces(t: Track): MenuItem[] {
 
 function like(t: Track): MenuItem[] {
   if (!engine.loggedIn) return [];
-  const on = !!player.liked[t.videoId];
-  return [{ label: on ? 'Remove like' : 'Like', icon: on ? HeartOff : Heart, run: () => player.toggleLike(t) }];
+  const on = isLiked(t);
+  return [{ label: on ? 'Remove like' : 'Like', icon: on ? HeartOff : Heart, run: () => toggleLike(t) }];
 }
+
+function addTo(t: Track): MenuItem[] {
+  return engine.loggedIn ? [{ label: 'Add to playlist…', icon: ListMusic, run: () => openDialog({ kind: 'add', track: t }) }] : [];
+}
+
+export const newPlaylist: MenuItem = { label: 'New playlist…', icon: Plus, run: () => openDialog({ kind: 'create' }) };
 
 const radio = (t: Track): MenuItem => ({ label: 'Start radio', icon: Radio, run: () => player.playPlaylistId(`RDAMVM${t.videoId}`, t.videoId) });
 
-/** `queued`: where this row sits in the queue, for the Queue panel. */
-export function trackMenu(t: Track, play: () => unknown, queued?: number): MenuGroups {
-  if (player.current === t) return currentMenu();
+export interface TrackPlace {
+  /** Where this row sits in the queue, in the Queue panel. */
+  queued?: number;
+  /** Takes it out of the list it's shown in: a playlist of yours, or the history. */
+  remove?: { label: string; run: () => unknown };
+}
+
+export function trackMenu(t: Track, play: () => unknown, { queued, remove }: TrackPlace = {}): MenuGroups {
+  if (player.current === t && !remove) return currentMenu();
   return [
     [
       { label: 'Play', icon: Play, run: play },
-      { label: 'Play next', icon: ListPlus, run: () => player.playNext(t) },
+      { label: 'Play next', icon: ListPlus, run: () => (queued === undefined ? player.playNext(t) : player.moveQueued(player.order.indexOf(queued), player.pos + 1)) },
       ...(queued === undefined ? [{ label: 'Add to queue', icon: ListEnd, run: () => player.enqueue(t) }] : []),
       radio(t),
     ],
-    [...like(t), ...(queued === undefined ? [] : [{ label: 'Remove from queue', icon: ListX, run: () => player.removeQueued(queued) }])],
+    [
+      ...like(t),
+      ...addTo(t),
+      ...(remove ? [{ ...remove, icon: ListX }] : []),
+      ...(queued === undefined ? [] : [{ label: 'Remove from queue', icon: ListX, run: () => player.removeQueued(queued) }]),
+    ],
     trackPlaces(t),
     [copyLink(trackLink(t))],
   ];
@@ -128,7 +148,7 @@ const transport = (): MenuItem[] =>
 export function currentMenu(): MenuGroups {
   const t = player.current;
   if (!t) return appMenu();
-  return [transport(), [...like(t), radio(t)], trackPlaces(t), [copyLink(trackLink(t))]];
+  return [transport(), [...like(t), ...addTo(t), radio(t)], trackPlaces(t), [{ label: 'Mini player', icon: PictureInPicture2, keys: 'Ctrl+M', run: () => openMini() }, copyLink(trackLink(t))]];
 }
 
 export function cardMenu(c: Card): MenuGroups {
@@ -141,6 +161,7 @@ export function cardMenu(c: Card): MenuGroups {
       ...(c.browseId ? [{ label: c.kind === 'artist' ? 'Go to artist' : 'Open', icon: ExternalLink, run: () => visit(() => openCard(c)) }] : []),
     ],
     url ? [copyLink(url)] : [],
+    c.own && c.browseId ? [{ label: 'Delete playlist…', icon: Trash2, run: () => openDialog({ kind: 'delete', id: c.browseId!, title: c.title }) }] : [],
   ];
 }
 

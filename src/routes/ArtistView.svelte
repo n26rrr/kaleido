@@ -6,13 +6,11 @@
   import type { ArtistPage, Card } from '../lib/innertube/models';
   import { sized } from '../lib/innertube/parse';
   import { player } from '../lib/player/player.svelte';
-  import { css, DEFAULT_PALETTE, extractPalette, type Palette } from '../lib/theme/palette';
 
   let { id, seed }: { id: string; seed?: Card } = $props();
 
   let artist = $state<ArtistPage | null>(null);
   let error = $state('');
-  let pal = $state<Palette>(DEFAULT_PALETTE);
   let loaded = $state(false);
 
   $effect(() => {
@@ -25,7 +23,6 @@
       .then((a) => {
         if (aid !== id) return;
         artist = a;
-        extractPalette(sized(a.thumb, 200)).then((p) => (pal = p));
       })
       .catch((e) => (error = (e as Error).message));
   });
@@ -41,7 +38,7 @@
   }
 </script>
 
-<div class="artist" style:--a1={css(pal.accent)} style:--a2={css(pal.second)} style:--a3={css(pal.deep)}>
+<div class="artist">
   <header class="banner on-dark">
     {#if banner}
       <img src={sized(banner, 1400)} alt="" class:loaded onload={() => (loaded = true)} draggable="false" />
@@ -87,22 +84,17 @@
 </div>
 
 <style>
+  /* The photo in one rounded container; the shade at its foot keeps the name readable on any picture. */
   .banner {
     position: relative;
-    height: clamp(250px, 52vh, 520px);
-    margin: calc(-1 * var(--topbar-h)) calc(-1 * var(--gutter)) 36px;
+    height: clamp(230px, 46vh, 460px);
+    margin: 6px 0 32px;
     display: flex;
     align-items: flex-end;
     overflow: hidden;
     isolation: isolate;
-  }
-  .banner::before {
-    content: '';
-    position: absolute;
-    inset: 0;
-    z-index: -3;
-    background: linear-gradient(135deg, var(--a1), var(--a3));
-    mask-image: linear-gradient(180deg, #000 50%, transparent);
+    border-radius: min(calc(var(--r-xl) + 8px), var(--r-panel) * 1.6);
+    background: var(--tonal);
   }
   img {
     position: absolute;
@@ -113,40 +105,26 @@
     object-position: center 25%;
     z-index: -2;
     opacity: 0;
-    transform: scale(1.06);
+    transform: scale(1.04);
     transition: opacity 0.8s var(--ease), transform 1.6s var(--ease);
-    mask-image: linear-gradient(180deg, #000 45%, transparent 98%);
   }
   img.loaded { opacity: 1; transform: none; }
-  .tint {
-    position: absolute;
-    inset: 0;
-    z-index: -1;
-    background:
-      linear-gradient(180deg, rgba(0, 0, 0, 0.1) 0%, transparent 35%, color-mix(in srgb, var(--a3) 45%, transparent) 75%, transparent 100%),
-      linear-gradient(90deg, color-mix(in srgb, var(--a1) 45%, transparent), transparent 60%);
-    mask-image: linear-gradient(180deg, #000 60%, transparent);
-  }
-  /* Light themes: the photo keeps its edge (white text sits on it) and fades to
-     paper only at the top, behind the search box and window buttons. */
-  :global([data-scheme='light']) .banner :is(img, .tint), :global([data-scheme='light']) .banner::before { mask-image: none; }
-  :global([data-scheme='light']) .tint {
-    background: linear-gradient(180deg, color-mix(in srgb, var(--bg) 82%, transparent), transparent 130px, rgba(0, 0, 0, 0.12) 45%, rgba(0, 0, 0, 0.66));
-  }
-  .text { padding: 0 var(--gutter) 30px; animation: rise 0.7s var(--ease) both; }
+  .tint { position: absolute; inset: 0; z-index: -1; background: linear-gradient(180deg, transparent 25%, rgba(0, 0, 0, 0.72)); }
+  .text { padding: 0 clamp(20px, 3cqi, 34px) clamp(20px, 3cqi, 32px); animation: rise 0.7s var(--ease) both; }
   h1, .aud { color: #fff; }
-  .aud { font-size: 13px; font-weight: 750; letter-spacing: 0.14em; text-transform: uppercase; }
-  h1 { font-weight: 800; line-height: 0.88; letter-spacing: -0.05em; margin: 10px 0 24px; text-shadow: 0 10px 50px rgba(0, 0, 0, 0.35); }
+  .aud { font-size: 15px; font-weight: 700; }
+  h1 { font-weight: 750; line-height: 0.98; letter-spacing: -0.03em; margin: 6px 0 20px; }
   h1 { overflow-wrap: break-word; }
-  h1.xl { font-size: clamp(48px, 11cqi, 156px); }
-  h1.l { font-size: clamp(40px, 8cqi, 112px); }
-  h1.m { font-size: clamp(32px, 5.6cqi, 76px); }
-  .actions { display: flex; flex-wrap: wrap; gap: 12px; }
+  h1.xl { font-size: clamp(44px, 9.5cqi, 124px); }
+  h1.l { font-size: clamp(38px, 7cqi, 92px); }
+  h1.m { font-size: clamp(30px, 5cqi, 62px); }
+  .actions { display: flex; flex-wrap: wrap; gap: 10px; }
+  .banner .btn-ghost { background: rgba(0, 0, 0, 0.5); color: #fff; }
+  .banner .btn-ghost:hover { background: rgba(0, 0, 0, 0.7); }
   .btn:disabled { opacity: 0.5; pointer-events: none; }
   h2 { font-size: clamp(22px, 3.8cqi, 30px); font-weight: 750; margin-bottom: 14px; }
-  @container page (max-width: 760px) { h1 { margin: 6px 0 16px; } .text { padding-bottom: 20px; } }
+  @container page (max-width: 760px) { h1 { margin: 6px 0 16px; } }
   .top { margin-bottom: 44px; }
-  .list { margin: 0 -14px; }
   .about p { color: var(--text-2); font-size: 15px; line-height: 1.7; max-width: 820px; white-space: pre-line; user-select: text; }
   .about { margin-bottom: 40px; }
   .sk { display: flex; flex-direction: column; gap: 10px; }

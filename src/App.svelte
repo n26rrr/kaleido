@@ -3,27 +3,35 @@
   import { listen } from '@tauri-apps/api/event';
   import { onDestroy } from 'svelte';
   import { fade } from 'svelte/transition';
-  import AdCard from './components/AdCard.svelte';
+  import CastMenu from './components/CastMenu.svelte';
   import ContextMenu from './components/ContextMenu.svelte';
-  import Logo from './components/Logo.svelte';
-  import Wordmark from './components/Wordmark.svelte';
+  import Dialog from './components/Dialog.svelte';
+  import EngineSlot from './components/EngineSlot.svelte';
+  import MiniPlayer from './components/MiniPlayer.svelte';
   import NowPlaying from './components/NowPlaying.svelte';
   import PlayerBar from './components/PlayerBar.svelte';
   import QueueDrawer from './components/QueueDrawer.svelte';
   import Sidebar from './components/Sidebar.svelte';
   import Toasts from './components/Toasts.svelte';
   import TopBar from './components/TopBar.svelte';
+  import Tour from './components/Tour.svelte';
+  import WindowControls from './components/WindowControls.svelte';
   import { diag, engine, onLoginChange, reloadEngine, showEngineWindow } from './lib/engine.svelte';
+  import './lib/discord.svelte';
+  import './lib/history.svelte'; // listens from the start
   import { clearCache } from './lib/innertube/api';
+  import { closeMini, toggleMini } from './lib/mini.svelte';
   import { nav } from './lib/nav.svelte';
   import { player } from './lib/player/player.svelte';
   import { settings } from './lib/settings.svelte';
   import './lib/theme/look.svelte';
   import { toast } from './lib/toast.svelte';
+  import { startTour, tour } from './lib/tour.svelte';
   import { setFullscreen, ui } from './lib/ui.svelte';
   import { startUpdateChecks } from './lib/updates.svelte';
   import ArtistView from './routes/ArtistView.svelte';
   import CollectionView from './routes/CollectionView.svelte';
+  import History from './routes/History.svelte';
   import Home from './routes/Home.svelte';
   import Library from './routes/Library.svelte';
   import Search from './routes/Search.svelte';
@@ -75,8 +83,19 @@
   onLoginChange((loggedIn) => {
     clearCache();
     nav.reload();
-    if (!loggedIn) player.liked = {};
     toast(loggedIn ? 'Signed in. Loading your music…' : 'Signed out');
+  });
+
+  // YouTube's cookie question needs more room than the mini player has.
+  $effect(() => {
+    if (engine.consent && ui.mini) void closeMini();
+  });
+
+  // A first install opens with a short guide, once there is something to show.
+  $effect(() => {
+    if (!engine.started || settings.tourDone) return;
+    const t = setTimeout(startTour, 900);
+    return () => clearTimeout(t);
   });
 
   // Slow-start hint if YouTube Music can't be reached.
@@ -93,6 +112,13 @@
 
   function onKey(e: KeyboardEvent) {
     const typing = (e.target as HTMLElement | null)?.closest?.('input, textarea');
+    if (e.ctrlKey && e.key.toLowerCase() === 'm') {
+      e.preventDefault();
+      void toggleMini();
+      return;
+    }
+    // The mini player only has room for playback.
+    if (ui.mini && e.key !== ' ' && !e.key.startsWith('Arrow')) return;
     if (e.ctrlKey && e.key.toLowerCase() === 'k') {
       e.preventDefault();
       ui.nowPlaying = false;
@@ -119,7 +145,7 @@
     else if (e.key === 'ArrowUp' && e.ctrlKey) player.setVolume(player.volume + 5);
     else if (e.key === 'ArrowDown' && e.ctrlKey) player.setVolume(player.volume - 5);
     else if (e.key.toLowerCase() === 'l' && player.current) ui.nowPlaying = !ui.nowPlaying;
-    else if ((e.key === 'F11' || (e.key.toLowerCase() === 'f' && !e.ctrlKey)) && ui.nowPlaying && player.video === 'on') {
+    else if ((e.key === 'F11' || (e.key.toLowerCase() === 'f' && !e.ctrlKey)) && ui.nowPlaying && player.picture) {
       e.preventDefault();
       setFullscreen(!ui.fullscreen);
     }
@@ -131,7 +157,7 @@
 
 <svelte:window onkeydown={onKey} onmouseup={(e) => { if (e.button === 3) nav.back(); if (e.button === 4) nav.forward(); }} />
 
-<div class="shell">
+<div class="shell" class:touring={tour.step >= 0} class:mini={ui.mini}>
   <div class="backdrop"></div>
   <div class="body">
     <Sidebar />
@@ -150,6 +176,8 @@
               <CollectionView id={nav.route.id} seed={nav.route.seed} />
             {:else if nav.route.name === 'artist'}
               <ArtistView id={nav.route.id} seed={nav.route.seed} />
+            {:else if nav.route.name === 'history'}
+              <History from={nav.route.from} />
             {:else if nav.route.name === 'settings'}
               <Settings />
             {/if}
@@ -158,39 +186,43 @@
       </div>
     </main>
   </div>
-  {#if player.ad && !ui.nowPlaying}<AdCard floating />{/if}
   <PlayerBar />
   {#if ui.queue}<QueueDrawer />{/if}
   {#if ui.nowPlaying && player.current}<NowPlaying />{/if}
+  {#if ui.mini}<MiniPlayer />{/if}
   <Toasts />
+  <Dialog />
   <ContextMenu />
+  <CastMenu />
+  {#if tour.step >= 0}<Tour />{/if}
 
   {#if !engine.started}
     <div class="connecting" out:fade={{ duration: 400 }}>
-      <div class="splash">
-        <div class="bloom"><Logo size={92} beat /></div>
-        <div class="name"><Wordmark /></div>
-      </div>
-      {#if engine.consent}
-        <div class="msg" in:fade>YouTube is asking about cookies first.</div>
-        <div class="help" in:fade>
-          <p>Make your choice in the window that just opened. Kaleido carries on by itself once it's done. This only happens once.</p>
-          <div class="actions">
-            <button class="btn btn-ghost" onclick={() => showEngineWindow()}>Show that window</button>
-          </div>
-        </div>
-      {:else}
-      <div class="msg">{slow ? 'Still trying to reach YouTube Music…' : 'Tuning in…'}</div>
-      {/if}
-      {#if slow && !engine.consent}
+      <div class="wheel spin" role="status" aria-label="Loading"></div>
+      {#if slow}
+        <div class="msg" in:fade>Still trying to reach YouTube Music…</div>
         <div class="help" in:fade>
           <div class="actions">
             <button class="btn btn-accent" onclick={retry}>Retry</button>
             <button class="btn btn-ghost" onclick={() => showEngineWindow()}>Show YouTube Music page</button>
           </div>
-          <p>Check your internet connection. "Show YouTube Music page" opens the hidden playback page, in case something there (like a consent prompt) needs a click. Details are logged to <code>%LOCALAPPDATA%\app.kaleido.desktop\kaleido.log</code>.</p>
+          <p>Check your internet connection. "Show YouTube Music page" opens the hidden playback page, in case something there needs a click. Details are logged to <code>%LOCALAPPDATA%\app.kaleido.desktop\kaleido.log</code>.</p>
         </div>
       {/if}
+    </div>
+  {/if}
+
+  {#if engine.consent}
+    <div class="cookies" role="dialog" aria-modal="true" aria-labelledby="cookies-title">
+      <div class="bar" data-tauri-drag-region><WindowControls /></div>
+      <header>
+        <div>
+          <h1 id="cookies-title">YouTube's cookie settings</h1>
+          <p>YouTube asks this before it plays anything. Pick what you like, and Kaleido carries on.</p>
+        </div>
+        <button class="btn btn-ghost" title="Back to YouTube's first page" onclick={() => reloadEngine()}>Start again</button>
+      </header>
+      <div class="page"><EngineSlot /></div>
     </div>
   {/if}
 </div>
@@ -211,21 +243,22 @@
     overflow: hidden;
     background: var(--backdrop);
   }
+  /* The guide has its own window buttons, on top of everything. */
+  .touring .body :global(.win) { visibility: hidden; }
+  .mini > :global(:not(.miniplayer, .toasts)) { display: none; }
+  .mini > :global(.toasts) { bottom: 10px; z-index: 100; width: max-content; max-width: calc(100% - 24px); }
   .body { position: relative; z-index: 1; flex: 1; min-height: 0; display: flex; }
   main {
     flex: 1;
     min-width: 0;
     overflow-y: auto;
     overflow-x: hidden;
-    border-radius: calc(var(--r-panel) + 2px) 0 0 0;
     container: page / inline-size;
-    background: rgb(var(--tint) / 0.025);
-    box-shadow: inset 1px 1px 0 rgb(var(--tint) / 0.05);
   }
   main :global(.topbar) { transition: background 0.25s, backdrop-filter 0.25s; }
   main.scrolled :global(.topbar) {
-    background: color-mix(in srgb, var(--bg) 70%, transparent);
-    backdrop-filter: blur(24px) saturate(150%);
+    background: color-mix(in srgb, var(--bg) 78%, transparent);
+    backdrop-filter: blur(24px);
   }
   .view { padding: 0 var(--gutter) 40px; }
   .connecting {
@@ -238,17 +271,15 @@
     gap: 24px;
     background: var(--bg);
   }
-  .connecting {
-    background:
-      radial-gradient(40% 40% at 50% 42%, rgb(var(--tint) / 0.07), transparent 70%),
-      var(--bg);
-  }
-  .splash { display: grid; justify-items: center; }
-  .bloom {
-    margin-bottom: 24px;
-    color: var(--text);
-  }
-  .name { font-size: 60px; line-height: 1; }
+  .cookies { position: absolute; inset: 0; z-index: 110; display: flex; flex-direction: column; align-items: center; padding-bottom: 24px; background: var(--bg); }
+  .cookies .bar { align-self: stretch; flex: none; display: flex; justify-content: flex-end; height: 36px; }
+  .cookies header, .cookies .page { width: min(720px, calc(100vw - 48px)); }
+  .cookies header { display: flex; align-items: center; justify-content: space-between; gap: 24px; margin: 4px 0 18px; }
+  .cookies h1 { font-size: 24px; font-weight: 800; }
+  .cookies p { margin-top: 4px; color: var(--text-2); font-size: 14px; }
+  .cookies .btn { flex: none; }
+  .cookies .page { flex: 1; min-height: 0; max-height: 760px; }
+  .wheel { width: 40px; height: 40px; border-radius: 50%; border: 4px solid var(--tonal); border-top-color: var(--accent); }
   .msg { color: var(--text-2); font-weight: 500; margin-top: 10px; }
   .help { display: grid; justify-items: center; gap: 16px; max-width: 460px; text-align: center; }
   .help .actions { display: flex; gap: 10px; }

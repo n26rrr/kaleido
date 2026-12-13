@@ -5,14 +5,16 @@
   import { Check, ExternalLink, LoaderCircle, LogIn, LogOut } from '@lucide/svelte';
   import { onDestroy, type Snippet } from 'svelte';
   import Choice from '../components/Choice.svelte';
-  import GraduationCap from '../components/GraduationCap.svelte';
+  import GutsRings from '../components/GutsRings.svelte';
   import Toggle from '../components/Toggle.svelte';
+  import { openDialog } from '../lib/dialog.svelte';
+  import { discord } from '../lib/discord.svelte';
   import { engine, showLogin, signOut } from '../lib/engine.svelte';
   import { api } from '../lib/innertube/api';
   import type { Account } from '../lib/innertube/models';
   import { player } from '../lib/player/player.svelte';
+  import { startTour } from '../lib/tour.svelte';
   import { settings, type VideoQuality } from '../lib/settings.svelte';
-  import { pickTheme } from '../lib/theme/look.svelte';
   import { css } from '../lib/theme/palette';
   import { THEMES } from '../lib/theme/themes';
   import { toast } from '../lib/toast.svelte';
@@ -84,6 +86,7 @@
     ['F', 'Full-screen video'],
     ['Q', 'Queue'],
     ['Ctrl + B', 'Side menu labels on or off'],
+    ['Ctrl + M', 'Mini player and back'],
     ['Ctrl + ,', 'Settings'],
   ];
 </script>
@@ -139,8 +142,7 @@
           style:--p-1={css(t.palette.accent)}
           style:--p-2={css(t.palette.second)}
           style:--p-3={css(t.palette.third)}
-          style:--p-font={t.preview.font ?? 'var(--font-brand)'}
-          onclick={() => pickTheme(t.id)}
+          onclick={() => (settings.theme = t.id)}
         >
           <span class="tile">
             <span class="aa">Aa</span>
@@ -159,11 +161,11 @@
           <input class="colour" type="color" aria-label="Your colour" bind:value={settings.customAccent} />
         {/if}
         <Choice label="Accent colour" value={settings.accent} onpick={(v) => (settings.accent = v)}
-          options={[{ value: 'music', label: 'Album art' }, { value: 'theme', label: 'Theme' }, { value: 'custom', label: 'My own' }]} />
+          options={[{ value: 'theme', label: 'Theme' }, { value: 'music', label: 'Album art' }, { value: 'custom', label: 'My own' }]} />
       {/snippet}
-      {@render row('Accent colour', settings.accent === 'music' ? 'Changes with every song.' : settings.accent === 'theme' ? "The theme's own colours." : 'One colour, always.', accentCtl)}
+      {@render row('Accent colour', settings.accent === 'music' ? 'Changes with every song.' : settings.accent === 'theme' ? "The theme's own colour. Now Playing always follows the album art." : 'One colour, always. Now Playing follows the album art.', accentCtl)}
       {#snippet motionCtl()}<Toggle label="Animations" checked={settings.motion} onchange={(v) => (settings.motion = v)} />{/snippet}
-      {@render row('Animations', 'Moving backgrounds and smooth transitions.', motionCtl)}
+      {@render row('Animations', 'Smooth transitions and the rolling progress bar.', motionCtl)}
     </div>
   </section>
 
@@ -172,6 +174,8 @@
     <div class="panel">
       {#snippet autoplayCtl()}<Toggle label="Autoplay" checked={settings.autoplay} onchange={(v) => (settings.autoplay = v)} />{/snippet}
       {@render row('Autoplay', 'Keep going with similar songs when your music runs out.', autoplayCtl)}
+      {#snippet adsCtl()}<Toggle label="Block ads" checked={settings.adBlocker} onchange={(v) => (v ? openDialog({ kind: 'ads' }) : (settings.adBlocker = false))} />{/snippet}
+      {@render row('Block ads', settings.adBlocker ? "Straight to the music, at your own risk. YouTube's rules don't allow ad blockers." : "Off: YouTube's ads play unless you have Premium.", adsCtl)}
       {#snippet speedCtl()}<Choice label="Speed" value={settings.speed} options={SPEEDS} onpick={(v) => player.setSpeed(v)} />{/snippet}
       {@render row('Speed', '', speedCtl)}
       {#snippet sleepCtl()}
@@ -215,6 +219,16 @@
     </div>
   </section>
 
+  {#if discord.available}
+    <section>
+      <h2>Discord</h2>
+      <div class="panel">
+        {#snippet discordCtl()}<Toggle label="Show what I'm playing" checked={settings.discord} onchange={(v) => (settings.discord = v)} />{/snippet}
+        {@render row("Show what I'm playing", settings.discord ? 'Your Discord status shows the song, artist and artwork while music plays.' : 'People on Discord can see the song, artist and artwork. Needs the Discord app on this PC.', discordCtl)}
+      </div>
+    </section>
+  {/if}
+
   <section>
     <h2>Keyboard shortcuts</h2>
     <div class="panel keys">
@@ -225,7 +239,7 @@
   <section>
     <h2>About</h2>
     <div class="panel">
-      {#snippet graduation()}<GraduationCap />{/snippet}
+      {#snippet rings()}<GutsRings />{/snippet}
       {#snippet updateCtl()}
         {#if updates.available}
           {@const newName = nameFromNotes(updates.available.notes)}
@@ -236,7 +250,9 @@
           </button>
         {/if}
       {/snippet}
-      {@render row(`Kaleido: ${RELEASE_NAME}`, `Version ${version}. ${updates.error || updates.result || 'Checks for updates by itself while it runs.'}`, updateCtl, RELEASE_NAME === 'Graduation' ? graduation : undefined)}
+      {@render row(`Kaleido: ${RELEASE_NAME}`, `Version ${version}. ${updates.error || updates.result || 'Checks for updates by itself while it runs.'}`, updateCtl, RELEASE_NAME === 'GUTS' ? rings : undefined)}
+      {#snippet tourCtl()}<button class="btn btn-ghost" onclick={startTour}>Show me around</button>{/snippet}
+      {@render row('Guide', 'A quick look at where everything is.', tourCtl)}
       {#snippet cssCtl()}<button class="btn btn-ghost" onclick={() => open('user-css')}>Edit user.css</button>{/snippet}
       {@render row('Custom styles', 'Go beyond the themes with your own CSS. Reload it from the tray menu.', cssCtl)}
       {#snippet linksCtl()}
@@ -252,10 +268,10 @@
 
 <style>
   .settings { max-width: 980px; padding-top: 4px; }
-  h1 { font-size: clamp(34px, 6cqi, 60px); font-weight: 800; letter-spacing: -0.04em; margin-bottom: 26px; }
+  h1 { font-size: clamp(34px, 6cqi, 60px); font-weight: 750; letter-spacing: -0.03em; margin-bottom: 26px; }
   section { margin-bottom: 36px; }
   h2 { font-size: 21px; font-weight: 750; margin-bottom: 12px; }
-  .panel { border-radius: var(--r-lg); background: var(--surface); box-shadow: inset 0 0 0 1px var(--line); }
+  .panel { border-radius: var(--r-lg); background: var(--surface); }
   .row { display: flex; align-items: center; gap: 12px 24px; padding: 16px 20px; min-height: 68px; }
   .row + .row { border-top: 1px solid var(--line); }
   .what { flex: 1 1 200px; min-width: 0; }
@@ -270,7 +286,7 @@
   .colour::-webkit-color-swatch-wrapper { padding: 3px; }
   .colour::-webkit-color-swatch { border: 0; border-radius: calc(var(--r-sm) - 2px); box-shadow: 0 0 0 1px var(--line); }
 
-  .themes { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 18px 16px; margin-bottom: 20px; }
+  .themes { display: grid; grid-template-columns: repeat(auto-fill, minmax(148px, 1fr)); gap: 18px 14px; margin-bottom: 20px; }
   .theme { display: flex; flex-direction: column; text-align: left; border-radius: var(--r-md); }
   .theme .t { margin-top: 10px; }
   .theme .n { margin-top: 1px; }
@@ -287,13 +303,13 @@
   }
   .theme:hover .tile { transform: translateY(-3px); }
   [aria-checked='true'] .tile { outline: 3px solid var(--accent); outline-offset: 3px; }
-  .aa { position: absolute; left: 14px; top: 10px; font-family: var(--p-font); font-size: 34px; font-weight: 700; line-height: 1.1; letter-spacing: -0.03em; }
+  .aa { position: absolute; left: 14px; top: 10px; font-size: 34px; font-weight: 700; line-height: 1.1; letter-spacing: -0.03em; }
   .dots { position: absolute; left: 15px; bottom: 28px; display: flex; gap: 5px; }
   .dots i { width: 13px; height: 13px; border-radius: 50%; background: var(--p-1); }
   .dots i:nth-child(2) { background: var(--p-2); }
   .dots i:nth-child(3) { background: var(--p-3); }
   .barline { position: absolute; left: 15px; right: 15px; bottom: 14px; height: 4px; border-radius: 4px; background: color-mix(in srgb, var(--p-text) 20%, transparent); }
-  .barline b { display: block; width: 58%; height: 100%; border-radius: 4px; background: linear-gradient(90deg, var(--p-1), var(--p-2)); }
+  .barline b { display: block; width: 58%; height: 100%; border-radius: 4px; background: var(--p-1); }
   .tick { position: absolute; right: 10px; top: 10px; width: 24px; height: 24px; display: grid; place-items: center; border-radius: 50%; background: var(--accent); color: var(--accent-ink); }
 
   .keys { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 12px 28px; padding: 20px; }

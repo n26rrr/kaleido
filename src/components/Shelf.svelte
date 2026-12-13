@@ -38,17 +38,12 @@
   .shelf { margin-bottom: 44px; }
   header { display: flex; align-items: flex-end; justify-content: space-between; margin-bottom: 18px; }
   .strap {
-    font-size: 12px;
+    font-size: 14px;
     font-weight: 700;
-    letter-spacing: 0.14em;
-    text-transform: uppercase;
-    background: linear-gradient(90deg, var(--accent), var(--accent-2));
-    -webkit-background-clip: text;
-    background-clip: text;
-    color: transparent;
-    margin-bottom: 4px;
+    color: var(--accent-text);
+    margin-bottom: 3px;
   }
-  h2 { font-size: clamp(22px, 3.8cqi, 30px); font-weight: 750; }
+  h2 { font-size: clamp(22px, 3.8cqi, 30px); font-weight: 700; }
   header > div { min-width: 0; }
   .arrows { display: flex; gap: 6px; flex: none; }
   .shelf { margin-bottom: clamp(30px, 5cqi, 44px); }

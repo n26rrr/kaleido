@@ -42,5 +42,12 @@ export function extendOrder(order: number[], oldLen: number, newLen: number, shu
   return [...order.slice(0, pos + 1), ...upcoming];
 }
 
+/** The order with the song at place `from` moved to place `to`. */
+export function moveItem(order: number[], from: number, to: number): number[] {
+  const out = [...order];
+  out.splice(to, 0, ...out.splice(from, 1));
+  return out;
+}
+
 /** The order once the track at `index` has been taken out of the queue. */
 export const dropIndex = (order: number[], index: number) => order.filter((i) => i !== index).map((i) => (i > index ? i - 1 : i));

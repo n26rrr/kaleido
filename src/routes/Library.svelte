@@ -1,11 +1,14 @@
 <script lang="ts">
+  import { Plus } from '@lucide/svelte';
   import Card from '../components/Card.svelte';
   import ListTools from '../components/ListTools.svelte';
   import SignInCard from '../components/SignInCard.svelte';
+  import { openDialog } from '../lib/dialog.svelte';
   import { engine } from '../lib/engine.svelte';
-  import { api } from '../lib/innertube/api';
+  import { api, LIKED_SONGS } from '../lib/innertube/api';
   import type { Card as CardT } from '../lib/innertube/models';
   import { nav } from '../lib/nav.svelte';
+  import { playlists } from '../lib/playlists.svelte';
   import { fold } from '../lib/tracklist';
 
   let { tab = 'playlists' }: { tab?: 'playlists' | 'albums' | 'artists' } = $props();
@@ -16,7 +19,7 @@
     { id: 'artists', label: 'Artists' },
   ] as const;
 
-  let cards = $state<CardT[]>([]);
+  let loaded = $state<CardT[]>([]);
   let loading = $state(false);
   let error = $state('');
 
@@ -34,7 +37,9 @@
     return desc ? list.reverse() : list;
   });
 
-  const LIKED: CardT = { kind: 'playlist', title: 'Liked songs', subtitle: 'Everything you ♥', thumb: '', browseId: 'VLLM' };
+  const LIKED: CardT = { kind: 'playlist', title: 'Liked songs', subtitle: 'Everything you ♥', thumb: '', browseId: LIKED_SONGS };
+  // New and deleted playlists show at once, so those come from the shared list.
+  const cards = $derived(tab === 'playlists' ? [LIKED, ...playlists.all.filter((x) => x.browseId !== LIKED_SONGS)] : loaded);
 
   $effect(() => {
     nav.epoch;
@@ -42,16 +47,15 @@
     if (!engine.loggedIn) return;
     loading = true;
     error = '';
-    api
-      .library(t)
-      .then((c) => (cards = t === 'playlists' ? [LIKED, ...c.filter((x) => x.browseId !== 'VLLM')] : c))
+    const load = t === 'playlists' ? playlists.load() : api.library(t).then((c) => { if (t === tab) loaded = c; });
+    load
       .catch((e) => (error = (e as Error).message))
       .finally(() => (loading = false));
   });
 </script>
 
 <div class="library">
-  <h1 class="rise">Your <span class="grad">library</span></h1>
+  <h1 class="rise">Your <span class="tone">library</span></h1>
 
   {#if !engine.loggedIn}
     <div class="rise"><SignInCard big /></div>
@@ -60,8 +64,11 @@
       {#each tabs as t}
         <button class="tab" class:active={tab === t.id} onclick={() => nav.replace({ name: 'library', tab: t.id })}>{t.label}</button>
       {/each}
+      {#if tab === 'playlists'}
+        <button class="tab new" onclick={() => openDialog({ kind: 'create' })}><Plus size={17} /> New playlist</button>
+      {/if}
     </div>
-    {#if loading}
+    {#if loading && !(tab === 'playlists' && playlists.all.length)}
       <div class="grid">{#each Array(10) as _}<div class="skeleton sk"></div>{/each}</div>
     {:else if error}
       <p class="muted">Couldn't load your library: {error}</p>
@@ -76,16 +83,11 @@
 </div>
 
 <style>
-  h1 { font-size: clamp(40px, 9cqi, 100px); font-weight: 800; letter-spacing: -0.045em; line-height: 0.95; padding: clamp(6px, 2cqi, 18px) 0 clamp(20px, 3.5cqi, 30px); }
+  h1 { font-size: clamp(36px, 7cqi, 76px); font-weight: 750; letter-spacing: -0.03em; line-height: 1; padding: clamp(6px, 2cqi, 18px) 0 clamp(20px, 3.5cqi, 30px); }
   .tabs { flex-wrap: wrap; }
-  .grad { background: linear-gradient(100deg, var(--accent), var(--accent-2) 60%, var(--accent-3)); -webkit-background-clip: text; background-clip: text; color: transparent; }
-  .tabs { display: flex; gap: 8px; margin-bottom: 30px; }
-  .tab {
-    height: 40px; padding: 0 20px; border-radius: var(--r-pill); font-weight: 650;
-    background: var(--surface); color: var(--text-2); transition: all 0.2s var(--ease);
-  }
-  .tab:hover { color: var(--text); background: var(--surface-hover); }
-  .tab.active { background: var(--accent); color: var(--accent-ink); box-shadow: 0 10px 24px -10px var(--accent); }
+  .tabs { display: flex; gap: 6px; margin-bottom: 30px; }
+  .new { margin-left: auto; padding: 0 18px 0 14px; background: var(--tonal); color: var(--on-tonal); }
+  .new:hover { background: var(--tonal-hover); color: var(--on-tonal); }
   .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(clamp(140px, 22cqi, 196px), 1fr)); gap: clamp(20px, 3cqi, 30px) clamp(16px, 3cqi, 28px); }
   .grid :global(.card) { width: auto; }
   .sk { height: 250px; border-radius: var(--r-lg); }

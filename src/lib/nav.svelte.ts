@@ -12,6 +12,7 @@ export type Route =
   | { name: 'library'; tab?: 'playlists' | 'albums' | 'artists' }
   | { name: 'collection'; id: string; seed?: Card }
   | { name: 'artist'; id: string; seed?: Card }
+  | { name: 'history'; from?: 'here' | 'youtube' }
   | { name: 'settings' };
 
 class Nav {
@@ -34,6 +35,15 @@ class Nav {
     const s = [...this.stack];
     s[this.index] = r;
     this.stack = s;
+  }
+  /** Forget a page that no longer exists, like a deleted playlist. */
+  leave(id: string) {
+    const here = this.route.name === 'collection' && this.route.id === id;
+    const keep = (r: Route) => !(r.name === 'collection' && r.id === id);
+    const before = this.stack.slice(0, this.index).filter(keep);
+    const after = this.stack.slice(this.index + 1).filter(keep);
+    this.stack = [...before, here ? { name: 'library' } : this.route, ...after];
+    this.index = before.length;
   }
   back() { if (this.canBack) this.index--; }
   forward() { if (this.canForward) this.index++; }

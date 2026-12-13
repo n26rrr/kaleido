@@ -33,7 +33,7 @@
     grid-auto-flow: column;
     grid-template-rows: repeat(4, auto);
     grid-auto-columns: clamp(250px, 44cqi, 360px);
-    gap: 6px 18px;
+    gap: 6px 10px;
     overflow-x: auto;
     padding-bottom: 8px;
     scroll-snap-type: x mandatory;
@@ -46,11 +46,12 @@
     border-radius: var(--r-md);
     text-align: left;
     scroll-snap-align: start;
+    background: var(--surface);
     transition: background 0.15s;
     min-width: 0;
   }
   .tile:hover { background: var(--surface-hover); }
-  .tile.active { background: color-mix(in srgb, var(--accent) 16%, transparent); }
+  .tile.active { background: var(--tonal); }
   .art { position: relative; width: 52px; flex: none; }
   .ov {
     position: absolute; inset: 0; display: grid; place-items: center;

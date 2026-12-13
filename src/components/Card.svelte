@@ -1,5 +1,6 @@
 <script lang="ts">
   import { Play } from '@lucide/svelte';
+  import { LIKED_SONGS } from '../lib/innertube/api';
   import type { Card } from '../lib/innertube/models';
   import { cardMenu, openMenu } from '../lib/menu.svelte';
   import { openCard, quickPlay } from '../lib/nav.svelte';
@@ -21,7 +22,7 @@
   onkeydown={(e) => e.key === 'Enter' && openCard(card)}
 >
   <div class="cover">
-    <Artwork src={card.thumb} size={wide ? 640 : 420} {round} radius="var(--r-lg)" aspect={wide ? '16 / 9' : '1'} />
+    <Artwork src={card.thumb} heart={card.browseId === LIKED_SONGS} size={wide ? 640 : 420} {round} radius="var(--r-lg)" aspect={wide ? '16 / 9' : '1'} />
     {#if !round}
       <button
         class="play"
@@ -59,34 +60,28 @@
   .card:hover { background: var(--surface); }
   .cover {
     position: relative;
-    transition: transform 0.45s var(--spring), filter 0.3s;
+    transition: transform 0.45s var(--spring);
     border-radius: var(--r-lg);
-    box-shadow: 0 18px 40px -24px rgba(0, 0, 0, 0.9);
   }
   .round .cover { border-radius: 50%; }
-  .card:hover .cover {
-    transform: translateY(-6px) rotate(-0.6deg);
-    box-shadow: 0 28px 44px -22px color-mix(in srgb, var(--accent) 70%, black);
-  }
+  .card:active .cover { transform: scale(0.97); }
   .play {
     position: absolute;
     right: 12px;
     bottom: 12px;
     width: 52px;
     height: 52px;
-    border-radius: 50%;
+    border-radius: min(var(--r-item), 18px);
     display: grid;
     place-items: center;
-    padding-left: 3px;
     background: var(--accent);
     color: var(--accent-ink);
-    box-shadow: 0 10px 24px -6px rgba(0, 0, 0, 0.6);
     opacity: 0;
     transform: scale(0.6) translateY(8px);
-    transition: opacity 0.2s, transform 0.35s var(--spring);
+    transition: opacity 0.2s, transform 0.35s var(--spring), border-radius 0.3s var(--spring);
   }
   .card:hover .play, .play:focus-visible { opacity: 1; transform: none; }
-  .play:hover { transform: scale(1.08) !important; }
+  .play:hover { border-radius: min(var(--r-pill), 26px); }
   .title {
     margin-top: 12px;
     font-weight: 650;

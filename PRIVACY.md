@@ -14,9 +14,15 @@ Kaleido's window is drawn by Microsoft Edge WebView2, which comes with Windows a
 
 You sign in on Google's own page. Kaleido never sees or stores your password.
 
+Kaleido can also show what you're playing as your **Discord** status. That's off until you switch it on in Settings. Then it gives the song, artist, album and artwork to the Discord app on your PC, and Discord shows them to the people who can see your status.
+
+With **Google Cast**, opening the device list asks your own network which speakers and TVs are there. If you pick one, Kaleido opens YouTube Music on it, and what to play goes there through YouTube, just like with YouTube Music's own app.
+
 ## On your PC
 
-Your YouTube sign-in, settings and a log for troubleshooting stay in `%LOCALAPPDATA%\app.kaleido.desktop` and `%APPDATA%\app.kaleido.desktop`. The log isn't sent anywhere. It can mention songs that played, so look through it before sharing it in a bug report.
+Your YouTube sign-in, settings, queue, listening history and a log for troubleshooting stay in `%LOCALAPPDATA%\app.kaleido.desktop` and `%APPDATA%\app.kaleido.desktop`. The log isn't sent anywhere. It can mention songs that played, so look through it before sharing it in a bug report.
+
+You can clear the listening history on its own page, **History**. The history in your YouTube account is separate, and you manage that one with Google.
 
 To remove it all, uninstall Kaleido in **Windows Settings → Apps → Installed apps**, then delete those two folders.
 

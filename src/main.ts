@@ -1,5 +1,4 @@
-import '@fontsource-variable/inter';
-import '@fontsource-variable/bricolage-grotesque';
+import '@fontsource-variable/google-sans-flex';
 import './styles/tokens.css';
 import './styles/themes.css';
 import './styles/global.css';

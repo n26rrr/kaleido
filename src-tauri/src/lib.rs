@@ -1,9 +1,12 @@
+mod cast;
 mod diag;
+mod discord;
 mod engine;
 mod icon_refresh;
 mod inject;
 mod media_keys;
 mod media_session;
+mod mini;
 mod player;
 mod prefs;
 mod thumbbar;
@@ -51,7 +54,9 @@ pub fn toggle_ui(app: &AppHandle) {
 }
 
 pub fn quit(app: &AppHandle) {
+    mini::leave(app);
     let _ = app.save_window_state(window_state_flags());
+    cast::hang_up(&app.state::<cast::Cast>());
     app.exit(0);
 }
 
@@ -90,10 +95,19 @@ pub fn run() {
         ))
         .manage(updates::Pending::default())
         .manage(prefs::Prefs::default())
+        .manage(discord::Discord::default())
+        .manage(cast::Cast::default())
         .manage(video::VideoState::default())
+        .manage(mini::Mini::default())
         .invoke_handler(tauri::generate_handler![
             get_user_css,
             now_playing,
+            discord::discord_available,
+            discord::discord_update,
+            cast::cast_devices,
+            cast::cast_connect,
+            cast::cast_volume,
+            cast::cast_stop,
             updates::update_check,
             updates::update_install,
             prefs::set_close_to_tray,
@@ -101,6 +115,8 @@ pub fn run() {
             prefs::autostart_set,
             prefs::open_place,
             prefs::win_close,
+            mini::mini_show,
+            mini::mini_hide,
             video::video_show,
             video::video_hide,
             video::engine_video_input,
@@ -111,6 +127,8 @@ pub fn run() {
             engine::engine_status,
             engine::engine_show_login,
             engine::engine_show_ad,
+            engine::engine_hide_ad,
+            engine::engine_place,
             engine::engine_reload,
             engine::engine_show_window,
             engine::engine_ad_done,
@@ -123,10 +141,10 @@ pub fn run() {
             diag::reset(handle);
             inject::ensure_user_css(handle);
 
-            WebviewWindowBuilder::new(handle, UI, WebviewUrl::App("index.html".into()))
+            let ui = WebviewWindowBuilder::new(handle, UI, WebviewUrl::App("index.html".into()))
                 .title(APP_NAME)
                 .inner_size(1280.0, 820.0)
-                .min_inner_size(720.0, 500.0)
+                .min_inner_size(mini::MIN.0, mini::MIN.1)
                 // Started by Windows at sign-in: stay in the tray until opened.
                 .visible(!prefs::started_by_windows())
                 .decorations(false)
@@ -137,6 +155,7 @@ pub fn run() {
                 .browser_accelerator_keys(false)
                 .additional_browser_args(media_session::BROWSER_ARGS)
                 .build()?;
+            mini::check_size(&ui);
 
             WebviewWindowBuilder::new(
                 handle,

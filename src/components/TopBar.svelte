@@ -76,9 +76,7 @@
     padding: 0 8px 0 16px;
     border-radius: var(--r-pill);
     background: var(--field);
-    backdrop-filter: blur(20px);
     color: var(--text-2);
-    box-shadow: inset 0 0 0 1px rgb(var(--tint) / 0.06);
     transition: background 0.2s, box-shadow 0.2s;
     cursor: text;
   }

@@ -1,6 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 44" width="640" height="44">
-  <defs><linearGradient id="g" gradientUnits="userSpaceOnUse" x1="0" x2="640"><stop offset="0" stop-color="#6a3fd8"/><stop offset=".5" stop-color="#e0479e"/><stop offset="1" stop-color="#ff9a4d"/></linearGradient></defs>
-  <g fill="url(#g)">
+  <g fill="#8f79ea">
   <rect x="0.0" y="19" width="6" height="6" rx="3"><animate attributeName="height" values="6;6;6;6" dur="1.80s" repeatCount="indefinite" keyTimes="0;.33;.66;1" calcMode="spline" keySplines=".4 0 .6 1;.4 0 .6 1;.4 0 .6 1"/><animate attributeName="y" values="19;19;19;19" dur="1.80s" repeatCount="indefinite" keyTimes="0;.33;.66;1" calcMode="spline" keySplines=".4 0 .6 1;.4 0 .6 1;.4 0 .6 1"/></rect>
   <rect x="15.8" y="19" width="6" height="6" rx="3"><animate attributeName="height" values="6;6;6;6" dur="1.84s" repeatCount="indefinite" keyTimes="0;.33;.66;1" calcMode="spline" keySplines=".4 0 .6 1;.4 0 .6 1;.4 0 .6 1"/><animate attributeName="y" values="19;19;19;19" dur="1.84s" repeatCount="indefinite" keyTimes="0;.33;.66;1" calcMode="spline" keySplines=".4 0 .6 1;.4 0 .6 1;.4 0 .6 1"/></rect>
   <rect x="31.7" y="19" width="6" height="6" rx="3"><animate attributeName="height" values="6;6;6;6" dur="1.87s" repeatCount="indefinite" keyTimes="0;.33;.66;1" calcMode="spline" keySplines=".4 0 .6 1;.4 0 .6 1;.4 0 .6 1"/><animate attributeName="y" values="19;19;19;19" dur="1.87s" repeatCount="indefinite" keyTimes="0;.33;.66;1" calcMode="spline" keySplines=".4 0 .6 1;.4 0 .6 1;.4 0 .6 1"/></rect>

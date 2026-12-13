@@ -17,6 +17,8 @@ export interface Track {
   /** This song's music video, when YouTube Music pairs them (signed in). */
   video?: Track;
   plays?: string;
+  /** This entry's id within a playlist of yours, needed to take it out again. */
+  setVideoId?: string;
 }
 
 export type CardKind = 'album' | 'single' | 'playlist' | 'artist' | 'song' | 'video' | 'other';
@@ -31,6 +33,8 @@ export interface Card {
   playlistId?: string;
   /** Songs and videos shown as cards. */
   track?: Track;
+  /** A playlist of yours, which you can change and delete. */
+  own?: boolean;
 }
 
 export interface Shelf {
@@ -56,6 +60,17 @@ export interface Collection {
   artists: Ref[];
   tracks: Track[];
   continuation?: string;
+  /** A playlist of yours, which you can change and delete. */
+  own?: boolean;
+}
+
+/** A playlist songs can be added to. */
+export interface PlaylistChoice {
+  id: string;
+  title: string;
+  thumb: string;
+  /** The song is already in there, as far as YouTube says (it often doesn't). */
+  has: boolean;
 }
 
 export interface ArtistPage {

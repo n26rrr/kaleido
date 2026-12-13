@@ -9,17 +9,14 @@ export interface Palette {
   third: RGB;
   /** Deep colour for backgrounds. */
   deep: RGB;
-  /** Four colours for the fluid background. */
-  fluid: [RGB, RGB, RGB, RGB];
 }
 
-/** Kaleido's own colours (ultraviolet, coral, aqua, tangerine), used when nothing is playing. */
+/** Kaleido's own colours: the accent and the deep shade of it behind everything. */
 export const DEFAULT_PALETTE: Palette = {
-  accent: [139, 92, 255],
-  second: [255, 92, 138],
-  third: [46, 230, 197],
-  deep: [22, 12, 40],
-  fluid: [[139, 92, 255], [255, 92, 138], [255, 181, 71], [30, 14, 56]],
+  accent: [185, 167, 255],
+  second: [142, 120, 235],
+  third: [92, 76, 160],
+  deep: [23, 17, 44],
 };
 
 function rgbToHsl([r, g, b]: RGB): [number, number, number] {
@@ -40,9 +37,13 @@ function hslToRgb(h: number, s: number, l: number): RGB {
   return [Math.round(f(0) * 255), Math.round(f(8) * 255), Math.round(f(4) * 255)];
 }
 
+/** Below this a colour has no real hue: black-and-white covers stay grey instead of turning red. */
+const GREY = 0.08;
+
 /** Push a colour toward a bold, readable accent. */
 function vivid(c: RGB, minS = 0.6, l = 0.6): RGB {
   const [h, s] = rgbToHsl(c);
+  if (s < GREY) return hslToRgb(h, s, 0.72);
   return hslToRgb(h, Math.max(minS, Math.min(1, s * 1.25)), l);
 }
 
@@ -105,8 +106,8 @@ async function compute(url: string): Promise<Palette> {
   const accent = vivid(picks[0].avg);
   const second = vivid(picks[1].avg, 0.55, 0.55);
   const third = vivid(picks[2].avg, 0.5, 0.5);
-  const deep = hslToRgb(picks[0].h, Math.min(0.6, picks[0].s + 0.2), 0.12);
-  return { accent, second, third, deep, fluid: [accent, second, third, deep] };
+  const deep = hslToRgb(picks[0].h, picks[0].s < GREY ? picks[0].s : Math.min(0.6, picks[0].s + 0.2), 0.12);
+  return { accent, second, third, deep };
 }
 
 export const css = (c: RGB) => `rgb(${c[0]} ${c[1]} ${c[2]})`;
@@ -117,9 +118,9 @@ export function inkOn(c: RGB): string {
   return lum > 0.62 ? '#0b0b12' : '#ffffff';
 }
 
-/** Set the app-wide accent variables (animated via @property in tokens.css). */
-export function applyAccent(p: Palette) {
-  const s = document.documentElement.style;
+/** Set the accent variables for the app, or for one part of it (animated via @property in tokens.css). */
+export function applyAccent(p: Palette, el: HTMLElement = document.documentElement) {
+  const s = el.style;
   s.setProperty('--accent', css(p.accent));
   s.setProperty('--accent-2', css(p.second));
   s.setProperty('--accent-3', css(p.third));
@@ -129,12 +130,12 @@ export function applyAccent(p: Palette) {
 
 /** A full palette around one colour the user picked. */
 export function paletteFromHex(hex: string): Palette {
-  const n = /^#[0-9a-f]{6}$/i.test(hex) ? parseInt(hex.slice(1), 16) : 0x8b5cff;
+  const n = /^#[0-9a-f]{6}$/i.test(hex) ? parseInt(hex.slice(1), 16) : 0xb9a7ff;
   const accent: RGB = [n >> 16, (n >> 8) & 255, n & 255];
   const [h, s, l] = rgbToHsl(accent);
   const mid = Math.min(0.65, Math.max(0.45, l));
   const second = hslToRgb((h + 40) % 360, Math.min(0.9, s), mid);
   const third = hslToRgb((h + 320) % 360, Math.min(0.9, s), mid);
   const deep = hslToRgb(h, Math.min(0.6, s), 0.12);
-  return { accent, second, third, deep, fluid: [accent, second, third, deep] };
+  return { accent, second, third, deep };
 }

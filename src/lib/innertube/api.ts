@@ -1,9 +1,9 @@
 // YouTube Music data, fetched through the hidden engine and parsed into models.
-import { innertube } from '../engine.svelte';
-import type { Account, ArtistPage, Card, Collection, HomeFeed, PlainLyrics, QueueResult, SearchResults, Track } from './models';
+import { engine, innertube as request } from '../engine.svelte';
+import type { Account, ArtistPage, Card, Collection, HomeFeed, PlainLyrics, PlaylistChoice, QueueResult, SearchResults, Shelf, Track } from './models';
 import {
-  parseAccount, parseArtist, parseCollection, parseCollectionContinuation, parseHome, parseHomeContinuation, parseLibrary,
-  parseLyrics, parseNext, parseSearch,
+  likesIn, parseAccount, parseArtist, parseCollection, parseCollectionContinuation, parseHistory, parseHome, parseHomeContinuation,
+  parseLibrary, parseLyrics, parseNext, parsePlaylistChoices, parseSearch,
 } from './parse';
 import { rankSearch } from '../searchrank';
 
@@ -20,12 +20,28 @@ async function cached<T>(key: string, load: () => Promise<T>): Promise<T> {
 }
 
 export const clearCache = () => cache.clear();
+/** Ask YouTube again next time, after changing something. */
+export const forget = (key: string) => void cache.delete(key);
+
+let likesFound: (likes: Record<string, boolean>) => void = () => {};
+/** Told about every song in every answer that says whether you like it. */
+export const onLikes = (fn: typeof likesFound) => void (likesFound = fn);
+
+async function innertube(endpoint: string, body?: Record<string, unknown>) {
+  const answer = await request<any>(endpoint, body); // eslint-disable-line @typescript-eslint/no-explicit-any
+  if (engine.loggedIn) likesFound(likesIn(answer));
+  return answer;
+}
 
 const browse = (body: Record<string, unknown>) => innertube('browse', body);
 
 /** What the site sends when you press the "Songs" or "Videos" chip on a search. */
 const SONG_FILTER = 'EgWKAQIIAWoKEAkQBRAKEAMQBA%3D%3D';
 const VIDEO_FILTER = 'EgWKAQIQAWoKEAkQChAFEAMQBA%3D%3D';
+
+export const LIKED_SONGS = 'VLLM';
+/** Pages are "VL" + the playlist's id. */
+const bare = (id: string) => id.replace(/^VL/, '');
 
 export const LIBRARY_IDS = {
   playlists: 'FEmusic_liked_playlists',
@@ -79,4 +95,37 @@ export const api = {
     cached(`lib:${kind}`, async (): Promise<Card[]> => parseLibrary(await browse({ browseId: LIBRARY_IDS[kind] }))),
 
   like: (videoId: string, on: boolean) => innertube(on ? 'like/like' : 'like/removelike', { target: { videoId } }),
+
+  history: async (): Promise<Shelf[]> => parseHistory(await browse({ browseId: 'FEmusic_history' })),
+
+  // ---------------------------------------------------------- your playlists
+
+  /** The playlists you can add this song to. */
+  playlistChoices: async (videoId: string): Promise<PlaylistChoice[]> =>
+    parsePlaylistChoices(await innertube('playlist/get_add_to_playlist', { videoIds: [videoId] })),
+
+  /** Returns the new playlist's id. Private, like YouTube's own default. */
+  createPlaylist: async (title: string, videoIds: string[] = []): Promise<string> => {
+    const r = await innertube('playlist/create', { title, privacyStatus: 'PRIVATE', videoIds });
+    if (!r?.playlistId) throw new Error('YouTube gave no answer');
+    return r.playlistId;
+  },
+
+  deletePlaylist: (id: string) => innertube('playlist/delete', { playlistId: bare(id) }),
+
+  addToPlaylist: async (id: string, videoId: string): Promise<'added' | 'duplicate'> => {
+    const r = await editPlaylist(id, { action: 'ACTION_ADD_VIDEO', addedVideoId: videoId });
+    if (r?.status === 'STATUS_SUCCEEDED') return 'added';
+    // Already in there: YouTube asks whether to add it again.
+    if (/confirmDialog|DEDUPE/.test(JSON.stringify(r ?? ''))) return 'duplicate';
+    throw new Error('YouTube refused');
+  },
+
+  removeFromPlaylist: async (id: string, t: Track) => {
+    const r = await editPlaylist(id, { action: 'ACTION_REMOVE_VIDEO', setVideoId: t.setVideoId, removedVideoId: t.videoId });
+    if (r?.status !== 'STATUS_SUCCEEDED') throw new Error('YouTube refused');
+  },
 };
+
+const editPlaylist = (id: string, action: Record<string, unknown>) =>
+  innertube('browse/edit_playlist', { playlistId: bare(id), actions: [action] });

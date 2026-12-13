@@ -1,6 +1,6 @@
 import { getCurrentWindow } from '@tauri-apps/api/window';
 
-export const ui = $state({ nowPlaying: false, queue: false, fullscreen: false });
+export const ui = $state({ nowPlaying: false, queue: false, fullscreen: false, /** Shrunk to the mini player (see mini.svelte.ts). */ mini: false });
 
 /** Music videos can take over the whole screen. */
 export function setFullscreen(on: boolean) {

@@ -4,10 +4,11 @@
 //! The engine is normally a separate, hidden top-level window. While a video is
 //! showing it becomes a child of the UI window, so Windows moves, clips, hides and
 //! minimises it together with the rest of Kaleido. `detach` turns it back into the
-//! hidden window that sign-in, cookie choices and ads use.
+//! hidden window that signing in uses. YouTube's cookie page and its ad player go
+//! inside the UI window the same way (see `engine_place`).
 
 use serde::Deserialize;
-use tauri::{AppHandle, Emitter};
+use tauri::{AppHandle, Emitter, Manager};
 
 use crate::{ENGINE, UI};
 
@@ -53,7 +54,7 @@ pub async fn video_show(app: AppHandle, slot: Slot) {
         if crate::engine::window_in_use(&handle) {
             return;
         }
-        if let Err(e) = imp::place(&handle, slot) {
+        if let Err(e) = place(&handle, slot) {
             crate::diag::log(&handle, "rust", &format!("video: couldn't place it: {e}"));
         }
     });
@@ -62,12 +63,31 @@ pub async fn video_show(app: AppHandle, slot: Slot) {
 #[tauri::command]
 pub async fn video_hide(app: AppHandle) {
     let handle = app.clone();
-    let _ = app.run_on_main_thread(move || detach(&handle));
+    let _ = app.run_on_main_thread(move || {
+        // The cookie page or an ad may have taken its place by now.
+        if !crate::engine::window_in_use(&handle) {
+            detach(&handle);
+        }
+    });
 }
 
-/// Takes the video out of the UI window, if it's there.
-pub fn detach(app: &AppHandle) {
-    imp::detach(app);
+/// Puts the engine in `slot`, or moves it there. True if it wasn't in the UI window yet.
+pub fn place(app: &AppHandle, slot: Slot) -> Result<bool, String> {
+    imp::place(app, slot)
+}
+
+/// Takes the engine out of the UI window. False if it wasn't there.
+pub fn detach(app: &AppHandle) -> bool {
+    imp::detach(app)
+}
+
+/// Gives one of the two pages the keyboard, unless another app has it.
+pub fn focus(app: &AppHandle, label: &str) {
+    if imp::in_front(app) {
+        if let Some(w) = app.get_webview_window(label) {
+            let _ = AsRef::<tauri::Webview>::as_ref(&w).set_focus();
+        }
+    }
 }
 
 /// Mouse and keyboard input over the video (it has its own page, so the UI
@@ -98,7 +118,7 @@ mod imp {
         CombineRgn, CreateRectRgn, CreateRoundRectRgn, DeleteObject, SetWindowRgn, RGN_AND, RGN_DIFF,
     };
     use windows::Win32::UI::WindowsAndMessaging::{
-        GetWindowLongPtrW, SetParent, SetWindowLongPtrW, SetWindowPos, ShowWindow, GWL_EXSTYLE, GWL_STYLE,
+        GetForegroundWindow, GetWindowLongPtrW, SetParent, SetWindowLongPtrW, SetWindowPos, ShowWindow, GWL_EXSTYLE, GWL_STYLE,
         HWND_TOP, SWP_FRAMECHANGED, SWP_HIDEWINDOW, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE, SWP_NOZORDER,
         SWP_SHOWWINDOW, SW_HIDE, WS_CAPTION, WS_CHILD, WS_CLIPSIBLINGS, WS_EX_APPWINDOW, WS_EX_TOOLWINDOW,
         WS_EX_WINDOWEDGE, WS_MAXIMIZEBOX, WS_MINIMIZEBOX, WS_POPUP, WS_SYSMENU, WS_THICKFRAME,
@@ -118,7 +138,12 @@ mod imp {
         w.hwnd().map(|h| HWND(h.0 as _)).map_err(|e| e.to_string())
     }
 
-    pub fn place(app: &AppHandle, slot: Slot) -> Result<(), String> {
+    pub fn in_front(app: &AppHandle) -> bool {
+        let Some(Ok(h)) = app.get_webview_window(UI).map(|w| hwnd(&w)) else { return false };
+        unsafe { GetForegroundWindow() == h }
+    }
+
+    pub fn place(app: &AppHandle, slot: Slot) -> Result<bool, String> {
         let ui = app.get_webview_window(UI).ok_or("no UI window")?;
         let engine = app.get_webview_window(ENGINE).ok_or("no engine window")?;
         let (ui_h, engine_h) = (hwnd(&ui)?, hwnd(&engine)?);
@@ -127,8 +152,8 @@ mod imp {
 
         let state = app.state::<VideoState>();
         let mut saved = state.0 .0.lock().unwrap();
+        let first = saved.is_none();
         unsafe {
-            let first = saved.is_none();
             if first {
                 let style = GetWindowLongPtrW(engine_h, GWL_STYLE);
                 let ex_style = GetWindowLongPtrW(engine_h, GWL_EXSTYLE);
@@ -171,13 +196,13 @@ mod imp {
             }
             SetWindowPos(engine_h, Some(HWND_TOP), x, y, w, h, flags).map_err(|e| e.to_string())?;
         }
-        Ok(())
+        Ok(first)
     }
 
-    pub fn detach(app: &AppHandle) {
+    pub fn detach(app: &AppHandle) -> bool {
         let state = app.state::<VideoState>();
-        let Some(saved) = state.0 .0.lock().unwrap().take() else { return };
-        let Some(Ok(h)) = app.get_webview_window(ENGINE).map(|w| hwnd(&w)) else { return };
+        let Some(saved) = state.0 .0.lock().unwrap().take() else { return false };
+        let Some(Ok(h)) = app.get_webview_window(ENGINE).map(|w| hwnd(&w)) else { return false };
         unsafe {
             let _ = ShowWindow(h, SW_HIDE);
             SetWindowRgn(h, None, false);
@@ -187,6 +212,7 @@ mod imp {
             let keep = SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE;
             let _ = SetWindowPos(h, None, 0, 0, 0, 0, keep | SWP_FRAMECHANGED | SWP_HIDEWINDOW);
         }
+        true
     }
 }
 
@@ -197,8 +223,13 @@ mod imp {
     #[derive(Default)]
     pub struct Attached;
 
-    pub fn place(_: &AppHandle, _: super::Slot) -> Result<(), String> {
+    pub fn place(_: &AppHandle, _: super::Slot) -> Result<bool, String> {
         Err("music videos need Windows".into())
     }
-    pub fn detach(_: &AppHandle) {}
+    pub fn detach(_: &AppHandle) -> bool {
+        false
+    }
+    pub fn in_front(_: &AppHandle) -> bool {
+        false
+    }
 }

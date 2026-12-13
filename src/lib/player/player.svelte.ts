@@ -1,6 +1,9 @@
 // The player: owns the queue and drives the engine's official YouTube player.
 import { invoke } from '@tauri-apps/api/core';
-import { call, engine, onEngineAway, onEngineReady, onEngineState } from '../engine.svelte';
+import { untrack } from 'svelte';
+import { cast, castCall, castVolume, connect, disconnect, onCast, type CastDevice } from '../cast/cast.svelte';
+import { call, engine, onEngineAway, onEngineReady, onEngineState, type EngineState } from '../engine.svelte';
+import { heardEnough } from '../heard';
 import { api } from '../innertube/api';
 import type { Track } from '../innertube/models';
 import { sized } from '../innertube/parse';
@@ -8,9 +11,12 @@ import { cleanTitle } from '../lyrics';
 import { settings } from '../settings.svelte';
 import { toast } from '../toast.svelte';
 import { carryOver, pickVideo } from '../video';
-import { dropIndex, extendOrder, makeOrder, nextPos, prevPos, type Repeat } from './queue';
+import { dropIndex, extendOrder, makeOrder, moveItem, nextPos, prevPos, type Repeat } from './queue';
+import { readPlace, readQueue, trimQueue, type SavedPlace } from './saved';
 
 const VOLUME_KEY = 'kaleido.volume';
+const QUEUE_KEY = 'kaleido.queue';
+const PLACE_KEY = 'kaleido.place';
 
 /** Music videos already looked up, by song. null: there isn't one. */
 const videos = new Map<string, Track | null>();
@@ -33,8 +39,18 @@ async function findVideo(t: Track): Promise<Track | null> {
   return found;
 }
 
+const savedVolume = () => Number(localStorage.getItem(VOLUME_KEY) ?? 80);
+
+/** Orders go to this PC's player, or to the speaker or TV we're casting to. */
+const out = (kind: 'play' | 'pause' | 'resume' | 'seek', payload: { videoId?: string; t?: number } = {}): Promise<unknown> =>
+  cast.on ? castCall(kind, payload) : call(kind, payload);
+
 const within = <T,>(p: Promise<T>, ms: number, fallback: T) =>
   Promise.race([p.catch(() => fallback), new Promise<T>((r) => setTimeout(() => r(fallback), ms))]);
+
+let heard: (t: Track) => void = () => {};
+/** Told about every song that was really listened to, for the history. */
+export const onHeard = (fn: typeof heard) => void (heard = fn);
 
 class Player {
   queue = $state<Track[]>([]);
@@ -47,10 +63,9 @@ class Player {
   /** Last time reported by the engine; use position() for a smooth value. */
   time = $state(0);
   duration = $state(0);
-  volume = $state(Number(localStorage.getItem(VOLUME_KEY) ?? 80));
+  volume = $state(savedVolume());
   shuffle = $state(false);
   repeat = $state<Repeat>('off');
-  liked = $state<Record<string, boolean>>({});
   /** Source of more tracks (radio / long mix) when the queue runs low. */
   private more: { continuation?: string; playlistId?: string } = {};
   private stamp = performance.now();
@@ -64,8 +79,11 @@ class Player {
   private place = 0;
   private loaded: Track | null = null;
   private starting = false;
-  /** The engine page was reloaded, so it no longer has our song. */
+  /** The engine doesn't have our song: its page was reloaded, or Kaleido just started. */
   private lost = false;
+  private savedAt = -1;
+  /** Seconds heard of the current song; -1 once it's in the history. */
+  private listened = 0;
   private failures = 0;
   private radioPending = false;
   /** Stopped by the sleep timer at the end of a song: Play moves on. */
@@ -85,42 +103,110 @@ class Player {
   upNext = $derived<Track[]>(this.order.slice(this.pos + 1).map((i) => this.queue[i]));
 
   constructor() {
+    this.restore();
     onEngineState((s) => {
-      const cur = this.current;
-      if (!cur || this.lost || !this.loadedId || s.videoId !== this.loadedId) return; // stale report from a previous track
-      if (s.error) { this.failed(s.error); return; }
-      if (s.ended) {
-        if (this.sleepAfterTrack) { this.sleep(true); return; }
-        void this.next(false);
-        return;
-      }
-      if (s.ad) {
-        this.ad = { t: s.adT ?? 0, d: s.adD ?? 0, skippable: !!s.skippable, skipIn: s.skipIn ?? 0, n: s.adN ?? 1, of: s.adOf ?? 1 };
-        this.time = 0;
-        this.stamp = performance.now();
-        if (s.playing !== undefined && s.playing !== this.playing) { this.playing = s.playing; this.report(); }
-        this.buffering = false;
-        return;
-      }
-      this.ad = null;
-      if (s.t !== undefined) { this.time = this.place = s.t; this.stamp = performance.now(); }
-      if (s.t) this.failures = 0;
-      if (s.d) {
-        this.duration = s.d;
-        this.lengths.set(this.loadedId, s.d);
-      }
-      if (s.playing !== undefined && s.playing !== this.playing) { this.playing = s.playing; this.report(); }
-      this.buffering = !!s.buffering;
+      if (!cast.on) this.heardFrom(s);
+    });
+    onCast({
+      state: (s) => this.heardFrom(s),
+      volume: (v) => (this.volume = v),
+      lost: (why, d) => this.castLost(why, d),
     });
     setInterval(() => {
       if (this.sleepAt && Date.now() >= this.sleepAt) this.sleep();
     }, 1000);
   }
 
+  /** What the engine, or the device we're casting to, says it's doing. */
+  private heardFrom(s: EngineState) {
+    const cur = this.current;
+    if (!cur || this.lost || !this.loadedId || s.videoId !== this.loadedId) return; // stale report from a previous track
+    if (s.error) { this.failed(s.error); return; }
+    if (s.ended) {
+      if (this.sleepAfterTrack) { this.sleep(true); return; }
+      void this.next(false);
+      return;
+    }
+    if (s.ad) {
+      this.ad = { t: s.adT ?? 0, d: s.adD ?? 0, skippable: !!s.skippable, skipIn: s.skipIn ?? 0, n: s.adN ?? 1, of: s.adOf ?? 1 };
+      this.time = 0;
+      this.stamp = performance.now();
+      if (s.playing !== undefined && s.playing !== this.playing) { this.playing = s.playing; this.report(); }
+      this.buffering = false;
+      return;
+    }
+    this.ad = null;
+    if (s.t !== undefined) {
+      this.listen(cur, s);
+      this.time = this.place = s.t;
+      this.stamp = performance.now();
+      if (Math.abs(s.t - this.savedAt) > 3) this.savePlace();
+    }
+    if (s.t) this.failures = 0;
+    if (s.d) {
+      this.duration = s.d;
+      this.lengths.set(this.loadedId, s.d);
+    }
+    if (s.playing !== undefined && s.playing !== this.playing) { this.playing = s.playing; this.report(); }
+    this.buffering = !!s.buffering;
+  }
+
+  /** Counts what was played, not what was skipped over. */
+  private listen(cur: Track, s: EngineState) {
+    if (this.listened < 0 || !s.playing) return;
+    const by = s.t! - this.place;
+    if (by > 0 && by < 3) this.listened += by;
+    if (!heardEnough(this.listened, s.d ?? 0)) return;
+    this.listened = -1;
+    heard(cur);
+  }
+
   /** Smoothly interpolated playback position in seconds (for lyrics / progress). */
   position(): number {
-    if (!this.playing || this.ad) return this.time;
-    return Math.min(this.duration || Infinity, this.time + ((performance.now() - this.stamp) / 1000) * settings.speed);
+    if (!this.playing || this.ad || (cast.on && this.buffering)) return this.time;
+    return Math.min(this.duration || Infinity, this.time + ((performance.now() - this.stamp) / 1000) * this.speed);
+  }
+
+  /** The music video is on screen here, rather than on a TV. */
+  get picture(): boolean {
+    return this.video === 'on' && !cast.on;
+  }
+
+  /** Speakers and TVs always play at normal speed. */
+  get speed(): number {
+    return cast.on ? 1 : settings.speed;
+  }
+
+  // ------------------------------------------------------------ between runs
+
+  /** The queue and the song from last time: there when you open Kaleido, paused. */
+  private restore() {
+    const s = readQueue(localStorage.getItem(QUEUE_KEY));
+    if (!s) return;
+    ({ queue: this.queue, order: this.order, pos: this.pos, shuffle: this.shuffle, repeat: this.repeat, videoMode: this.videoMode, more: this.more } = s);
+    const t = s.queue[s.order[s.pos]];
+    const at = readPlace(localStorage.getItem(PLACE_KEY), t.videoId);
+    this.time = this.place = this.savedAt = at.t;
+    this.duration = at.d || (t.duration ?? 0);
+    this.lost = true; // Play loads it
+    this.report();
+  }
+
+  save() {
+    if (this.pos < 0) return;
+    const { queue, order, pos, shuffle, repeat, videoMode, more } = this;
+    try {
+      localStorage.setItem(QUEUE_KEY, JSON.stringify(trimQueue({ queue, order, pos, shuffle, repeat, videoMode, more })));
+    } catch {
+      localStorage.removeItem(QUEUE_KEY); // full: better none than an old one
+    }
+  }
+
+  private savePlace() {
+    const id = this.current?.videoId;
+    if (!id) return;
+    this.savedAt = this.place;
+    localStorage.setItem(PLACE_KEY, JSON.stringify({ id, t: this.place, d: this.duration } satisfies SavedPlace));
   }
 
   // ------------------------------------------------------------ starting playback
@@ -197,6 +283,13 @@ class Player {
     this.order = dropIndex(this.order, queueIndex);
   }
 
+  /** Move an upcoming song. Both are places in `order`. */
+  moveQueued(from: number, to: number) {
+    const last = this.order.length - 1;
+    if (from <= this.pos || from > last) return;
+    this.order = moveItem(this.order, from, Math.min(last, Math.max(this.pos + 1, to)));
+  }
+
   append(tracks: Track[]) {
     if (!tracks.length) return;
     const oldLen = this.queue.length;
@@ -204,14 +297,17 @@ class Player {
     this.order = extendOrder(this.order, oldLen, this.queue.length, this.shuffle, this.pos);
   }
 
-  private async load() {
+  private async load(at = 0) {
     const t = this.current;
     if (!t) return;
     const seq = ++this.loadSeq;
     this.loadedId = '';
-    this.time = 0;
+    this.lost = false;
+    this.listened = 0;
+    this.time = this.place = at;
     this.stamp = performance.now();
     this.duration = t.duration ?? 0;
+    this.savePlace();
     this.ad = null;
     this.playing = true;
     this.report();
@@ -221,7 +317,7 @@ class Player {
     else {
       this.video = 'finding';
       this.buffering = true;
-      void call('pause').catch(() => {}); // the previous song
+      void out('pause').catch(() => {}); // the previous song
       const v = await within(findVideo(t), 6000, null);
       if (seq !== this.loadSeq) return; // skipped on meanwhile
       if (this.videoMode) {
@@ -229,7 +325,7 @@ class Player {
         target = v ?? t;
       }
     }
-    await this.start(target);
+    await this.start(target, at);
     void this.maybeLoadMore();
     const next = this.upNext[0];
     if (this.videoMode && next) findVideo(next).catch(() => {});
@@ -247,8 +343,9 @@ class Player {
     const length = this.lengths.get(target.videoId) ?? target.duration;
     if (length) this.duration = length;
     try {
-      await call('play', { videoId: target.videoId, t: at });
-      if (!this.playing) await call('pause'); // paused while it was loading
+      if (cast.on) this.buffering = true; // it takes a moment
+      await out('play', { videoId: target.videoId, t: at });
+      if (!this.playing) await out('pause'); // paused while it was loading
     } catch (e) {
       this.playing = false;
       toast(`Playback failed: ${(e as Error).message}`);
@@ -281,7 +378,7 @@ class Player {
   async setVideoMode(on: boolean) {
     this.videoMode = on;
     const t = this.current;
-    if (!t) return;
+    if (!t || this.unplayed) return;
     const showingOther = !!this.loadedId && this.loadedId !== t.videoId;
     if (!on) {
       this.video = 'off';
@@ -296,6 +393,11 @@ class Player {
     this.video = v ? 'on' : 'none';
     if (v) await this.switchTo(v);
     else toast('No music video found for this song');
+  }
+
+  /** Still waiting for Play since Kaleido started. */
+  private get unplayed() {
+    return this.lost && !this.loaded;
   }
 
   private switchTo(target: Track) {
@@ -348,6 +450,7 @@ class Player {
 
   toggle() {
     if (!this.current) return;
+    if (this.unplayed) return void this.load(this.time);
     if (this.lost && this.loaded) {
       this.playing = true;
       this.report();
@@ -359,7 +462,7 @@ class Player {
     }
     this.playing = !this.playing;
     this.stamp = performance.now();
-    void call(this.playing ? 'resume' : 'pause');
+    void out(this.playing ? 'resume' : 'pause').catch(() => {});
     this.report();
   }
 
@@ -377,8 +480,9 @@ class Player {
       return;
     }
     if (p === this.pos) {
+      if (this.lost || cast.on) return void this.load();
       this.seek(0);
-      void call('resume');
+      void out('resume');
       return;
     }
     this.pos = p;
@@ -402,11 +506,18 @@ class Player {
   seek(t: number) {
     this.time = Math.max(0, t);
     this.stamp = performance.now();
-    void call('seek', { t: this.time });
+    if (this.lost) {
+      // Play starts from there.
+      this.time = this.place = this.duration ? Math.min(this.time, this.duration) : this.time;
+      this.savePlace();
+      return;
+    }
+    void out('seek', { t: this.time }).catch(() => {});
   }
 
   setVolume(v: number) {
     this.volume = Math.round(Math.min(100, Math.max(0, v)));
+    if (cast.on) return castVolume(this.volume);
     localStorage.setItem(VOLUME_KEY, String(this.volume));
     void call('volume', { v: this.volume });
   }
@@ -416,6 +527,7 @@ class Player {
     this.time = this.position();
     this.stamp = performance.now();
     settings.speed = r;
+    if (cast.on) toast('Speed only changes on this PC');
     void call('rate', { r });
   }
 
@@ -436,11 +548,67 @@ class Player {
     this.report();
   }
 
+  // ------------------------------------------------------------ casting
+
+  /** Carry on playing on a speaker or TV. */
+  async castTo(d: CastDevice) {
+    if (cast.connecting || cast.on?.id === d.id) return;
+    const was = this.playing;
+    if (cast.on) await this.castStop(false);
+    try {
+      const volume = await connect(d);
+      // This PC played on while the device was starting up.
+      const playing = this.playing || (was && this.lost);
+      const at = this.ad ? this.place : this.position();
+      void call('pause').catch(() => {});
+      this.volume = volume;
+      this.ad = null;
+      this.moveTo(playing, at);
+    } catch (e) {
+      toast(`Couldn't connect to ${d.name}: ${(e as Error).message}`, 6000);
+    }
+  }
+
+  /** Back to this PC. */
+  async castStop(resume = true) {
+    if (!cast.on) return;
+    const playing = this.playing;
+    const at = this.ad ? this.place : this.position();
+    const stopping = disconnect();
+    this.volume = savedVolume();
+    this.ad = null;
+    this.moveTo(playing && resume, at);
+    await stopping;
+  }
+
+  private castLost(why: 'gone' | 'stuck' | 'taken', d: CastDevice) {
+    const at = this.ad ? this.place : this.position();
+    this.volume = savedVolume();
+    this.ad = null;
+    this.moveTo(false, at);
+    if (why === 'taken') toast(`Something else started playing on ${d.name}`, 5000);
+    else if (why === 'gone') toast(`Lost the connection to ${d.name}`, 5000);
+    else toast(`${d.name} didn't start playing.${d.video ? '' : ' YouTube may want you signed in with Premium for this speaker.'}`, 8000);
+  }
+
+  /** The music changes places: play it there, or leave it ready for Play. */
+  private moveTo(playing: boolean, at: number) {
+    if (!this.current) return;
+    if (playing && this.loaded) return void this.start(this.loaded, at);
+    this.time = this.place = at;
+    this.stamp = performance.now();
+    this.lost = true;
+    this.playing = false;
+    this.buffering = false;
+    this.savePlace();
+    this.report();
+  }
+
   private sleep(songOver = false) {
     this.setSleep(null);
     this.playing = false;
     this.resumeWithNext = songOver;
-    if (!songOver) void call('pause'); // pausing an ended video jams YouTube's player
+    if (!songOver) void out('pause').catch(() => {}); // pausing an ended video jams YouTube's player
     this.report();
     toast('Sleep timer: music stopped. Good night!');
   }
@@ -448,6 +616,11 @@ class Player {
   toggleShuffle() {
     this.shuffle = !this.shuffle;
     if (this.pos < 0) return;
+    if (this.shuffle) {
+      // Keep songs where they were dragged, for when shuffle goes off again.
+      this.queue = this.order.map((i) => this.queue[i]);
+      this.order = this.queue.map((_, i) => i);
+    }
     const cur = this.order[this.pos];
     this.order = makeOrder(this.queue.length, this.shuffle, cur);
     this.pos = this.shuffle ? 0 : cur;
@@ -456,20 +629,21 @@ class Player {
   cycleRepeat() {
     this.repeat = this.repeat === 'off' ? 'all' : this.repeat === 'all' ? 'one' : 'off';
   }
-
-  async toggleLike(t: Track) {
-    const on = !this.liked[t.videoId];
-    this.liked = { ...this.liked, [t.videoId]: on };
-    try {
-      await api.like(t.videoId, on);
-    } catch {
-      this.liked = { ...this.liked, [t.videoId]: !on };
-      toast('Sign in to like songs');
-    }
-  }
 }
 
 export const player = new Player();
+
+// Keep the queue for next time. Reading these here is what makes it run on a change.
+$effect.root(() => {
+  $effect(() => {
+    void [player.queue, player.order, player.pos, player.shuffle, player.repeat, player.videoMode];
+    untrack(() => player.save());
+  });
+  // Switched in Settings: counts from the next song.
+  $effect(() => {
+    void call('ads', { block: settings.adBlocker }).catch(() => {});
+  });
+});
 
 // Apply the saved volume and speed whenever the engine comes up.
 onEngineAway(() => player.engineReset());
@@ -477,4 +651,5 @@ onEngineReady(() => {
   // A reloaded engine page (sign-in, sign-out) starts from YouTube's defaults.
   void call('volume', { v: player.volume }).catch(() => {});
   void call('rate', { r: settings.speed }).catch(() => {});
+  void call('ads', { block: settings.adBlocker }).catch(() => {});
 });
