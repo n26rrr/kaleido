@@ -13,6 +13,7 @@
 </h3>
 
 <p align="center">
+  <a href="#material-3-after-dark">Design</a> &nbsp;·&nbsp;
   <a href="#what-you-get">What you get</a> &nbsp;·&nbsp;
   <a href="#six-themes">Themes</a> &nbsp;·&nbsp;
   <a href="#install">Install</a> &nbsp;·&nbsp;
@@ -27,13 +28,18 @@
 
 <img src="docs/screenshots/now-playing.png" alt="Now Playing: large album artwork beside lyrics that fill in as the song plays" width="100%" />
 
-Each line fills word by word, backing vocals sit on their own smaller line, and clicking a line jumps the song to it. The colours behind it are drawn live from the album cover. Prefer to watch? Switch to **Video** and the official music video picks up right where you were.
+Each line fills word by word, backing vocals sit on their own smaller line, and clicking a line jumps the song to it. The whole screen takes one solid colour from the album cover, so nothing competes with the words. Prefer to watch? Switch to **Video** and the official music video picks up right where you were.
 
-## Quiet until you press play
+## Material 3, after dark
 
 <img src="docs/screenshots/album.png" alt="An album page: near-black with a soft purple, and the player along the bottom" width="100%" />
 
-Nearly black with a hint of purple, so the covers do the talking. One accent colour marks what you can press, the buttons change shape as you use them, and the progress bar ripples for as long as the music plays. Then you open Now Playing, and one solid colour from the cover fills the room.
+Kaleido's look follows **Material 3 Expressive**, Google's latest design style:
+
+- **Solid, calm colours.** Nearly black with a hint of purple, so the covers do the talking. One accent colour marks what you can press.
+- **Buttons with some bounce.** They're big and rounded, and they change shape when you press them.
+- **A progress bar that ripples** while the music plays, and settles when you pause.
+- **Colour from the cover.** Open Now Playing and the background, buttons and progress bar all take their shades from the album.
 
 ## Six themes
 
@@ -55,6 +61,7 @@ Soft purple on near-black, bright paper, a neon grid, northern lights, warm reco
 - **Your YouTube Music.** Your recommendations, library, playlists, albums, artists and Liked songs.
 - **Playlists, start to finish.** Create and delete them, add and remove songs, sort by title, artist, album or length, and search inside any of them.
 - **Google Cast.** Send the music to a speaker or TV on your Wi-Fi and use Kaleido as the remote. On some speakers, YouTube may ask for Premium.
+- **Discord status.** Show your friends what you're playing. It's off until you switch it on in **Settings**.
 - **Listening history.** What you played in Kaleido stays on your PC. Signed in, you can see your YouTube Music history too.
 - **At home on Windows.** Media keys and the volume flyout show the song and its artwork, and hovering over the taskbar icon gives you playback buttons. Right-click any song, album, artist or playlist for more. Kaleido can stay in the tray, and it scales down to small windows.
 - **Clear about ads.** Without Premium, YouTube's ads play. Kaleido shows how long is left, when you can skip, and a **Skip ad** button as soon as you can. There's also an optional ad blocker in **Settings → Playback**. It's off by default, because it's against YouTube's rules, and Kaleido explains the risks before you switch it on.
@@ -134,7 +141,7 @@ Test builds have a bright purple icon and keep their own sign-in and settings, s
 
 If the build fails with `LNK1104` (the path is too long), point Cargo at a short folder: `$env:CARGO_TARGET_DIR = "$env:USERPROFILE\.kaleido-target"`.
 
-**Releasing:** pick a name (`codename` in `package.json`; each release is named after an iconic album, so far Late Registration, Graduation and GUTS; small fixes keep the current one), give a new album an easter egg to match (see `GraduationCap.svelte`, shown in Settings), bump the version in `package.json`, `src-tauri/Cargo.toml` and `src-tauri/tauri.conf.json`, add a `CHANGELOG.md` entry (it becomes the release notes), then push a tag such as `v0.6.0`. [The release workflow](.github/workflows/release.yml) builds the installer, signs it for the updater, and publishes the release with `latest.json`.
+**Releasing:** pick a name (`codename` in `package.json`; each release is named after an iconic album, so far Late Registration, Graduation and GUTS; small fixes keep the current one), give a new album an easter egg to match (see `GutsRings.svelte`, shown in Settings), bump the version in `package.json`, `src-tauri/Cargo.toml` and `src-tauri/tauri.conf.json`, add a `CHANGELOG.md` entry (it becomes the release notes), then push a tag such as `v0.6.0`. [The release workflow](.github/workflows/release.yml) builds the installer, signs it for the updater, and publishes the release with `latest.json`.
 
 | Path | What |
 |---|---|
