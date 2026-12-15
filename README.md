@@ -5,6 +5,7 @@
 <p align="center">
   <a href="https://github.com/n26rrr/kaleido/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/n26rrr/kaleido?style=flat-square&labelColor=0e0c18&color=4b3f7a&label=latest&display_name=release" /></a>
   <a href="https://github.com/n26rrr/kaleido/releases"><img alt="Downloads" src="https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fn26rrr%2Fkaleido%2Fbadges%2Fdownloads.json&style=flat-square&labelColor=0e0c18&color=4b3f7a" /></a>
+  <a href="https://discord.gg/Tx5MtV7urE"><img alt="Discord" src="https://img.shields.io/badge/Discord-join-4b3f7a?style=flat-square&labelColor=0e0c18" /></a>
   <img alt="Windows 10 and 11" src="https://img.shields.io/badge/Windows-10%20%7C%2011-4b3f7a?style=flat-square&labelColor=0e0c18" />
 </p>
 
@@ -19,7 +20,8 @@
   <a href="#install">Install</a> &nbsp;·&nbsp;
   <a href="#keyboard">Keyboard</a> &nbsp;·&nbsp;
   <a href="#how-it-works">How it works</a> &nbsp;·&nbsp;
-  <a href="https://github.com/n26rrr/kaleido/releases">What's new</a>
+  <a href="https://github.com/n26rrr/kaleido/releases">What's new</a> &nbsp;·&nbsp;
+  <a href="https://discord.gg/Tx5MtV7urE">Discord</a>
 </p>
 
 <p align="center"><img src="docs/brand/equalizer.svg" alt="" width="320" /></p>
@@ -165,12 +167,17 @@ If the build fails with `LNK1104` (the path is too long), point Cargo at a short
 
 Pick a theme and accent colour in **Settings → Appearance**. To go further, open the tray menu, choose **Edit user.css…**, save the file, then choose **Reload user.css**. The file lives at `%APPDATA%\app.kaleido.desktop\user.css` and overrides the variables in `src/styles/tokens.css`. The template includes examples: a softer black, a different player bar, squarer corners and another font.
 
+## Join the Discord
+
+Got a question, found a bug or have an idea for Kaleido? Come and say hi on **[the Kaleido Discord](https://discord.gg/Tx5MtV7urE)**. You can also [report a problem on GitHub](https://github.com/n26rrr/kaleido/issues).
+
 ## Troubleshooting
 
 - **Stuck on the loading wheel the first time.** In the UK and EU, YouTube first asks you to choose cookie settings. Kaleido shows that page: make your choice and it carries on. The log at `%LOCALAPPDATA%\app.kaleido.desktop\kaleido.log` shows what's happening.
 - **A media key does nothing.** Another app may have claimed it.
 - **Google says "This browser or app may not be secure".** Try again after a moment.
 - **Reset everything.** Delete `%LOCALAPPDATA%\app.kaleido.desktop` (your sign-in) and `%APPDATA%\app.kaleido.desktop` (user.css and window state).
+- **Still stuck?** Ask on [Discord](https://discord.gg/Tx5MtV7urE).
 
 ## License and privacy
 
