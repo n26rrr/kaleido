@@ -169,7 +169,7 @@ Pick a theme and accent colour in **Settings → Appearance**. To go further, op
 
 ## Join the Discord
 
-Got a question, found a bug or have an idea for Kaleido? Come and say hi on **[the Kaleido Discord](https://discord.gg/Tx5MtV7urE)**. You can also [report a problem on GitHub](https://github.com/n26rrr/kaleido/issues).
+Got a question, found a bug or have an idea for Kaleido? Come and say hi on **[the Kaleido Discord](https://discord.gg/Tx5MtV7urE)**.
 
 ## Troubleshooting
 
