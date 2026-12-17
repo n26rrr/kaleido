@@ -63,7 +63,8 @@
     transition: transform 0.45s var(--spring);
     border-radius: var(--r-lg);
   }
-  .round .cover { border-radius: 50%; }
+  .round .cover { clip-path: var(--shape-scallop); transition: transform 0.45s var(--spring), clip-path 0.5s var(--ease); }
+  .round:hover .cover { clip-path: var(--shape-flower); transform: rotate(-4deg); }
   .card:active .cover { transform: scale(0.97); }
   .play {
     position: absolute;
@@ -71,17 +72,17 @@
     bottom: 12px;
     width: 52px;
     height: 52px;
-    border-radius: min(var(--r-item), 18px);
     display: grid;
     place-items: center;
     background: var(--accent);
     color: var(--accent-ink);
     opacity: 0;
     transform: scale(0.6) translateY(8px);
-    transition: opacity 0.2s, transform 0.35s var(--spring), border-radius 0.3s var(--spring);
+    clip-path: var(--shape-square);
+    transition: opacity 0.2s, transform 0.35s var(--spring), clip-path 0.4s var(--ease);
   }
   .card:hover .play, .play:focus-visible { opacity: 1; transform: none; }
-  .play:hover { border-radius: min(var(--r-pill), 26px); }
+  .card:hover .play:hover { clip-path: var(--shape-cookie); transform: scale(1.14) rotate(8deg); }
   .title {
     margin-top: 12px;
     font-weight: 650;

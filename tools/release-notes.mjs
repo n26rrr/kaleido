@@ -20,6 +20,7 @@ ${body}
 
 - **New here?** Download **Kaleido_${version}_x64-setup.exe** below and run it.
 - **Already have Kaleido?** Sit tight, it updates itself. In a hurry? Check for updates in Settings.
+- **Questions or ideas?** Come and say hi on [Discord](https://discord.gg/Tx5MtV7urE).
 `;
 }
 

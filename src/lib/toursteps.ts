@@ -21,7 +21,7 @@ export function tourSteps(loggedIn: boolean): Step[] {
       : { title: 'Bring your own music', text: 'Sign in with Google for your own mixes, playlists and likes. You can also just listen without an account.', at: ['.sidebar .card-wide', '.sidebar .signin-mini'], side: 'right' },
     { title: "What's playing", text: 'Once you pick a song, it shows up down here with its controls. Click its cover to open it up big.', at: ['.bar'], side: 'above' },
     { title: 'Lyrics, queue and more', text: 'From left to right: lyrics, what plays next, playing on a speaker or TV, the mini player that stays on top of your other apps, and the volume.', at: ['.bar .right'], side: 'above' },
-    { title: 'Set it up your way', text: 'Themes, colours and shortcuts are in Settings, and so is this guide. One last tip: right-click almost anything to see what it can do.', at: ['.sidebar .foot .item'], side: 'right' },
+    { title: 'Set it up your way', text: 'Themes, colours and shortcuts are in Settings, and so is this guide. Right-click almost anything to see what it can do. Need a hand? Join our Discord, also in Settings.', at: ['.sidebar .foot .item'], side: 'right' },
   ];
 }
 

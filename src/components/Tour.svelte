@@ -113,7 +113,7 @@
   p { margin-top: 8px; color: var(--text-2); font-size: 14.5px; line-height: 1.5; }
   .foot { display: flex; align-items: center; justify-content: flex-end; gap: 8px; margin-top: 18px; }
   .foot .btn { height: 38px; padding: 0 16px; font-size: 14px; white-space: nowrap; }
-  .count { margin-right: auto; color: var(--text-2); font-size: 13px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .count { margin-right: auto; color: var(--text-2); font-size: 13px; font-variant-numeric: normal; white-space: nowrap; }
   .skip { padding: 8px; color: var(--text-2); font-size: 14px; font-weight: 600; border-radius: var(--r-item); }
   .skip:hover { color: var(--text); }
   .foot button:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }

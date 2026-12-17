@@ -113,7 +113,7 @@
   .text { padding: 0 clamp(20px, 3cqi, 34px) clamp(20px, 3cqi, 32px); animation: rise 0.7s var(--ease) both; }
   h1, .aud { color: #fff; }
   .aud { font-size: 15px; font-weight: 700; }
-  h1 { font-weight: 750; line-height: 0.98; letter-spacing: -0.03em; margin: 6px 0 20px; }
+  h1 { font-weight: 750; line-height: 0.98; letter-spacing: -0.004em; margin: 6px 0 20px; }
   h1 { overflow-wrap: break-word; }
   h1.xl { font-size: clamp(44px, 9.5cqi, 124px); }
   h1.l { font-size: clamp(38px, 7cqi, 92px); }

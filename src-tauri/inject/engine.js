@@ -67,12 +67,37 @@
     return r.json();
   }
 
+  // YouTube's own timed lyrics, made for this exact recording. Only its phone app is given
+  // the times, so this asks the way the app does, and without saying who you are.
+  async function timedLyrics(browseId) {
+    const client = { clientName: 'ANDROID_MUSIC', clientVersion: '7.21.50', hl: 'en' };
+    const r = await fetch('/youtubei/v1/browse?prettyPrint=false', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-Youtube-Client-Name': '21', 'X-Youtube-Client-Version': client.clientVersion },
+      credentials: 'omit',
+      body: JSON.stringify({ context: { client }, browseId }),
+    });
+    if (!r.ok) throw new Error(`InnerTube lyrics → HTTP ${r.status}`);
+    // The answer is over half a megabyte; hand on just the lyrics.
+    const find = (o) => {
+      if (!o || typeof o !== 'object') return null;
+      if (o.timedLyricsModel) return o.timedLyricsModel;
+      for (const v of Object.values(o)) {
+        const m = find(v);
+        if (m) return m;
+      }
+      return null;
+    };
+    return find(await r.json())?.lyricsData ?? null;
+  }
+
   let current = '';
   let loadedAt = 0;
   // Playback speed, re-applied to every song (YouTube resets it on load).
   let rate = 1;
   const handlers = {
     it: ({ endpoint, body }) => innertube(endpoint, body || {}),
+    lyrics: ({ browseId }) => timedLyrics(browseId),
     play: ({ videoId, t }) => {
       current = videoId;
       endedFor = '';
@@ -94,6 +119,8 @@
       blockAds = !!block;
       return true;
     },
+    // How loud the singing has been since last asked, to line the lyrics up (src/lib/voicesync.ts).
+    voice: () => voiceTake(),
     // Music video on screen (see video.rs), and the picture quality to ask for.
     videoView: ({ on, quality }) => {
       if (quality) videoQuality = quality;
@@ -298,6 +325,81 @@
   // With the ad blocker off, or when one gets past it, we report them so the UI can
   // say "Ad" and so the end of an ad isn't mistaken for the end of the song.
   const adShowing = () => !!mp() && mp().classList.contains('ad-showing');
+
+  // ---------------------------------------------------------------- Voice meter
+
+  // Lyric times are often a few tenths of a second off the recording that's playing.
+  // While lyrics are on screen the UI asks for this every few seconds: how much voice
+  // there is, 20 times a second, against the song's time. "Voice" is the middle of the
+  // stereo picture in the singing range, less the sides, where most instruments sit.
+  // Listening only: a copy of the sound, nothing goes back to the speakers.
+  let meter = null;
+  let heard = [];
+  let lastAsked = 0;
+
+  function stopMeter() {
+    if (!meter) return;
+    clearInterval(meter.timer);
+    try { meter.src.disconnect(); } catch { /* gone already */ }
+    meter.ac.suspend().catch(() => {});
+    meter = { ac: meter.ac, off: true };
+    heard = [];
+  }
+
+  function startMeter() {
+    const v = video();
+    if (!v || !v.captureStream) return;
+    const stream = v.captureStream();
+    const track = stream.getAudioTracks()[0];
+    if (!track) return;
+    const ac = (meter && meter.ac) || new AudioContext();
+    if (meter && meter.timer) { clearInterval(meter.timer); try { meter.src.disconnect(); } catch { /* gone */ } }
+    ac.resume().catch(() => {});
+    const src = ac.createMediaStreamSource(stream);
+    const split = ac.createChannelSplitter(2);
+    src.connect(split);
+    const mid = ac.createGain(), side = ac.createGain(), flip = ac.createGain();
+    mid.gain.value = 0.5; side.gain.value = 0.5; flip.gain.value = -1;
+    split.connect(mid, 0); split.connect(mid, 1);
+    split.connect(side, 0); split.connect(flip, 1); flip.connect(side);
+    const silent = ac.createGain();
+    silent.gain.value = 0;
+    silent.connect(ac.destination);
+    const band = (node) => {
+      const hi = ac.createBiquadFilter(); hi.type = 'highpass'; hi.frequency.value = 250;
+      const lo = ac.createBiquadFilter(); lo.type = 'lowpass'; lo.frequency.value = 3500;
+      const a = ac.createAnalyser(); a.fftSize = 2048;
+      node.connect(hi); hi.connect(lo); lo.connect(a); a.connect(silent);
+      return a;
+    };
+    const am = band(mid), as = band(side);
+    const buf = new Float32Array(2048);
+    const level = (a) => {
+      a.getFloatTimeDomainData(buf);
+      let s = 0;
+      for (let i = 0; i < buf.length; i++) s += buf[i] * buf[i];
+      return Math.sqrt(s / buf.length);
+    };
+    const timer = setInterval(() => {
+      if (Date.now() - lastAsked > 15000) return stopMeter(); // lyrics put away
+      if (v !== video() || track.readyState === 'ended' || meter.id !== current) return stopMeter(); // next song: start afresh when next asked
+      if (v.paused || adShowing() || ac.state !== 'running') return;
+      heard.push([Math.round(v.currentTime * 1000) / 1000, Math.max(0, level(am) - level(as))]);
+      if (heard.length > 4000) heard.splice(0, heard.length - 4000);
+    }, 50);
+    meter = { ac, src, timer, id: current };
+    heard = [];
+  }
+
+  function voiceTake() {
+    lastAsked = Date.now();
+    if (!meter || meter.off) {
+      try { startMeter(); } catch (e) { diag(`voice meter: ${e}`); }
+    }
+    const out = { videoId: meter && !meter.off ? meter.id : '', samples: heard };
+    heard = [];
+    return out;
+  }
   // YouTube's own Skip button. We never click it: it only accepts real clicks,
   // so "Skip ad" in our UI shows this page with just the player in it and
   // the user presses YouTube's Skip themselves.

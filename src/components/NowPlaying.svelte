@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { ChevronDown, Clapperboard, Heart, ListMusic, LoaderCircle, Maximize, Minimize, Music, PictureInPicture2 } from '@lucide/svelte';
+  import { Aperture, ChevronDown, Clapperboard, Heart, ListMusic, LoaderCircle, Maximize, Minimize, Music, PictureInPicture2 } from '@lucide/svelte';
   import { fly } from 'svelte/transition';
   import { currentMenu, openMenu } from '../lib/menu.svelte';
   import { openMini } from '../lib/mini.svelte';
@@ -10,8 +10,10 @@
   import { applyAccent } from '../lib/theme/palette';
   import { setFullscreen, ui } from '../lib/ui.svelte';
   import AdCard from './AdCard.svelte';
-  import { cast } from '../lib/cast/cast.svelte';
   import Artwork from './Artwork.svelte';
+  import { cast } from '../lib/cast/cast.svelte';
+  import Kaleidoscope from './Kaleidoscope.svelte';
+    import SungLine from './SungLine.svelte';
   import CastButton from './CastButton.svelte';
   import Controls from './Controls.svelte';
   import LyricsView from './LyricsView.svelte';
@@ -32,6 +34,20 @@
   const video = $derived(player.picture);
   // Songs without a video play as a song, even when videos are wanted.
   const wantsVideo = $derived(player.video === 'on' || player.video === 'finding');
+  const scope = $derived(ui.kaleido && !video);
+  let line = $state(-1);
+  let hint = $state(true);
+  $effect(() => {
+    if (!scope) return;
+    hint = true;
+    const t = setTimeout(() => (hint = false), 6000);
+    return () => clearTimeout(t);
+  });
+  function show(what: 'song' | 'kaleido' | 'video') {
+    ui.kaleido = what === 'kaleido';
+    if (ui.fullscreen && what !== 'kaleido') setFullscreen(false);
+    player.setVideoMode(what === 'video');
+  }
   let deck = $state<HTMLElement>();
   let deckH = $state(0);
   let idle = $state(false);
@@ -68,14 +84,16 @@
   </div>
 {/snippet}
 
-<div bind:this={root} class="np on-dark" class:video class:full={ui.fullscreen} role="presentation" oncontextmenu={(e) => openMenu(e, currentMenu(), t?.title)} transition:fly={{ y: 60, duration: 420, opacity: 0 }}>
+<div bind:this={root} class="np on-dark" class:video class:full={ui.fullscreen} class:scope class:asleep={scope && idle} role="presentation" oncontextmenu={(e) => openMenu(e, currentMenu(), t?.title)} transition:fly={{ y: 60, duration: 420, opacity: 0 }}>
+  {#if t && scope}<Kaleidoscope src={t.thumb} kick={line + 1} />{/if}
   <header data-tauri-drag-region>
     <button class="icon-btn" aria-label="Close Now Playing" onclick={() => (ui.nowPlaying = false)}><ChevronDown size={22} /></button>
     <span class="label" data-tauri-drag-region>{cast.on ? `Playing on ${cast.on.name}` : 'Now Playing'}</span>
     <div class="spacer" data-tauri-drag-region></div>
-    <div class="mode" role="group" aria-label="Song or music video">
-      <button class:active={!wantsVideo} aria-pressed={!wantsVideo} onclick={() => player.setVideoMode(false)}><Music size={14} /> Song</button>
-      <button class:active={wantsVideo} aria-pressed={wantsVideo} title={player.video === 'none' ? 'No music video found for this song' : undefined} onclick={() => player.setVideoMode(true)}>
+    <div class="mode" role="group" aria-label="What to show">
+      <button class:active={!wantsVideo && !ui.kaleido} aria-pressed={!wantsVideo && !ui.kaleido} onclick={() => show('song')}><Music size={14} /> Song</button>
+      <button class:active={!wantsVideo && ui.kaleido} aria-pressed={!wantsVideo && ui.kaleido} title="See the cover through a kaleidoscope" onclick={() => show('kaleido')}><Aperture size={14} /> Kaleidoscope</button>
+      <button class:active={wantsVideo} aria-pressed={wantsVideo} title={player.video === 'none' ? 'No music video found for this song' : undefined} onclick={() => show('video')}>
         {#if player.video === 'finding'}<LoaderCircle size={14} class="spin" />{:else}<Clapperboard size={14} />{/if} Video
       </button>
     </div>
@@ -85,10 +103,17 @@
     <WindowControls />
   </header>
 
-  {#if t && video}
+  {#if t && (video || scope)}
     <div class="theatre" class:queue={ui.queue && !ui.fullscreen}>
+      {#if scope}
+        <div class="stage sing">
+          {#if hint}<div class="hint" transition:fly={{ y: 10, duration: 300 }}>Move the mouse to look around, click for another pattern</div>{/if}
+          <SungLine bind:active={line} />
+        </div>
+      {:else}
       <div class="stage"><!-- During ads the controls make room for YouTube's own Skip button. -->
         <VideoStage bar={idle || player.ad ? 0 : deckH} onactivity={activity} /></div>
+      {/if}
       <section class="deck" bind:this={deck} bind:offsetHeight={deckH}>
         <div class="who">{@render title(t)}</div>
         <div class="mid"><Controls />{#if player.ad}<AdCard />{:else}<Progress />{/if}</div>
@@ -208,7 +233,7 @@
     font-size: clamp(26px, 2.6vw, 40px);
     font-weight: 750;
     line-height: 1.12;
-    letter-spacing: -0.02em;
+    letter-spacing: -0.004em;
     display: -webkit-box;
     -webkit-line-clamp: 2;
     line-clamp: 2;
@@ -219,6 +244,19 @@
   .dot { margin: 0 6px; opacity: 0.6; }
   .right { min-height: 0; transition: opacity 0.4s; }
   .right.wait { opacity: 0.3; } /* the words start with the song */
+
+  /* Kaleidoscope: it fills the window, and everything on it sits in solid containers. */
+  .np { --np-solid: oklch(from var(--accent) 0.25 var(--tone) h); }
+  .scope .theatre { pointer-events: none; }
+  .scope .deck { pointer-events: auto; padding: 14px 22px; border-radius: var(--r-panel); background: var(--np-solid); transition: transform 0.5s var(--ease), opacity 0.3s; }
+  .scope .label { padding: 9px 15px; border-radius: min(var(--r-item), 15px); background: var(--tonal); }
+  .stage.sing { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 12px; }
+  .hint { padding: 9px 18px; border-radius: min(var(--r-pill), 20px); background: var(--np-solid); color: #fff; font-size: 14px; font-weight: 600; }
+  .full.scope .stage.sing { position: static; }
+  .full.scope .theatre { padding: 0 28px 24px; }
+  .full.scope .deck { position: static; padding: 14px 22px; background: var(--np-solid); }
+  .asleep .deck { transform: translateY(140%); opacity: 0; }
+  .full.asleep { cursor: none; }
 
   /* Song / Video switch */
   .mode { display: flex; gap: 3px; padding: 4px; border-radius: min(var(--r-pill), 20px); background: var(--tonal); flex: none; }

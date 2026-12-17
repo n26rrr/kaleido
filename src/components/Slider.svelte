@@ -96,7 +96,9 @@
   path { fill: none; stroke: var(--play); stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
   .handle {
     left: 0; top: 50%; width: 4px; height: 22px; margin: -11px 0 0 -2px; border-radius: 4px; background: var(--play);
-    transform: translateX(var(--at)) scaleY(0.82);
+    /* `translate`, not a transform: `scale` would shrink that along with the handle and pull it off the mouse. */
+    translate: var(--at);
+    transform: scaleY(0.82);
     transition: scale 0.25s var(--spring);
   }
   .wave .handle { height: 18px; margin-top: -9px; }

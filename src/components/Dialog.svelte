@@ -190,7 +190,7 @@
   .player { --w: min(700px, calc(100vw - 72px), calc((100vh - 170px) * 16 / 9)); width: calc(var(--w) + 40px); max-height: none; }
   .screen { width: var(--w); aspect-ratio: 16 / 9; margin-top: 4px; }
   .tip { display: flex; justify-content: space-between; gap: 16px; margin-top: 14px; }
-  .left { flex: none; font-variant-numeric: tabular-nums; }
+  .left { flex: none; font-variant-numeric: normal; }
   header { display: flex; align-items: center; justify-content: space-between; margin: -4px -6px 6px 0; }
   h2 { font-size: 22px; font-weight: 800; }
   .what { color: var(--text-2); font-size: 14px; margin-bottom: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: none; }

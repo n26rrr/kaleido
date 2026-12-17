@@ -1,13 +1,17 @@
 <script lang="ts">
-  import { Play } from '@lucide/svelte';
+  import Stretch from '../components/Stretch.svelte';
+  import { History, Play, X } from '@lucide/svelte';
   import Artwork from '../components/Artwork.svelte';
   import Card from '../components/Card.svelte';
   import TrackRow from '../components/TrackRow.svelte';
   import { api } from '../lib/innertube/api';
   import type { SearchResults } from '../lib/innertube/models';
   import { cardMenu, openMenu } from '../lib/menu.svelte';
-  import { openCard, playTop } from '../lib/nav.svelte';
+  import { nav, openCard, playTop } from '../lib/nav.svelte';
   import { player } from '../lib/player/player.svelte';
+  import { recent } from '../lib/recent.svelte';
+  import { calmCaps } from '../lib/util';
+  import type { Mood } from '../lib/innertube/models';
 
   let { q }: { q: string } = $props();
 
@@ -31,15 +35,55 @@
       .finally(() => query === q && (loading = false));
   });
 
+  // With nothing typed: recent searches, and moods and genres to browse.
+  let moods = $state.raw<{ title: string; moods: Mood[] }[] | null>(null);
+  let moodsFailed = $state(false);
+  $effect(() => {
+    if (q || moods) return;
+    api.moods().then((m) => (moods = m), () => (moodsFailed = true));
+  });
+
+  function again(query: string) {
+    recent.add(query);
+    nav.replace({ name: 'search', q: query });
+  }
+
   const topLabel: Record<string, string> = { artist: 'Artist', album: 'Album', single: 'Single', playlist: 'Playlist', song: 'Song', video: 'Video', other: '' };
 </script>
 
 <div class="search">
   {#if !q}
     <section class="prompt rise">
-      <h1>What do you<br /><span class="tone">want to hear?</span></h1>
-      <p>Search for any song, album, artist or playlist. Press <kbd>Ctrl K</kbd> anytime.</p>
+      <h1><span class="tone"><Stretch text="Browse" /></span></h1>
     </section>
+    {#if recent.list.length}
+      <section class="sec rise">
+        <div class="sechead"><h2>Recent searches</h2><button class="clear" onclick={() => recent.clear()}>Clear</button></div>
+        <div class="chips">
+          {#each recent.list as query}
+            <span class="chip">
+              <button class="go" onclick={() => again(query)}><History size={15} />{query}</button>
+              <button class="forget" aria-label="Remove {query}" onclick={() => recent.remove(query)}><X size={14} /></button>
+            </span>
+          {/each}
+        </div>
+      </section>
+    {/if}
+    {#if moods}
+      {#each moods as group, g}
+        <section class="sec rise" style:animation-delay="{(g + 1) * 70}ms">
+          <h2>{calmCaps(group.title)}</h2>
+          <div class="tiles">
+            {#each group.moods as m}
+              <button class="tile" style:--stripe={m.color} onclick={() => nav.go({ name: 'mood', params: m.params, title: m.title })}>{m.title}</button>
+            {/each}
+          </div>
+        </section>
+      {/each}
+    {:else if !moodsFailed}
+      <div class="skeleton sk-head"></div>
+      <div class="tiles">{#each Array(12) as _}<div class="skeleton sk-tile"></div>{/each}</div>
+    {/if}
   {:else if loading && !results}
     <div class="sk-top">
       <div class="skeleton" style="height: 260px"></div>
@@ -102,9 +146,34 @@
 
 <style>
   .prompt { padding: clamp(16px, 4cqi, 40px) 0; }
-  .prompt h1 { font-size: clamp(36px, 7cqi, 76px); font-weight: 750; letter-spacing: -0.03em; line-height: 1; }
-  .prompt p { color: var(--text-2); font-size: 18px; margin-top: 18px; }
-  kbd { font: 600 13px var(--font-ui); padding: 3px 9px; border-radius: 8px; background: rgb(var(--tint) / 0.1); }
+  .prompt { padding-bottom: clamp(20px, 4cqi, 36px); }
+  .prompt h1 { font-size: clamp(36px, 7cqi, 76px); font-weight: 750; letter-spacing: -0.004em; line-height: 1; }
+  .sechead { display: flex; align-items: baseline; gap: 14px; margin-bottom: 14px; }
+  .sechead h2 { margin-bottom: 0; }
+  .clear { font-size: 14px; font-weight: 600; color: var(--accent-text); padding: 4px 10px; border-radius: var(--r-pill); }
+  .clear:hover { background: var(--surface-hover); }
+  .chips { display: flex; flex-wrap: wrap; gap: 10px; }
+  .chip { display: inline-flex; align-items: center; height: 40px; border-radius: var(--r-pill); background: var(--surface-hover); transition: background 0.15s; }
+  .chip:hover { background: var(--tonal); }
+  .chip .go { display: inline-flex; align-items: center; gap: 8px; height: 100%; padding: 0 4px 0 14px; font-size: 14.5px; font-weight: 600; }
+  .chip .go :global(svg) { color: var(--text-2); }
+  .chip .forget { display: grid; place-items: center; width: 30px; height: 30px; margin-right: 5px; border-radius: 50%; color: var(--text-2); }
+  .chip .forget:hover { background: var(--surface-hover); color: var(--text); }
+  .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(190px, 100%), 1fr)); gap: 12px; }
+  .tile {
+    position: relative; height: 68px; padding: 0 16px 0 26px; overflow: hidden; text-align: left;
+    border-radius: min(var(--r-item), 18px); background: var(--surface-hover);
+    font-family: var(--font-display); font-size: 19px; font-weight: 750; line-height: 1.05;
+    transition: background 0.2s, border-radius 0.35s var(--spring);
+  }
+  .tile::before {
+    content: ''; position: absolute; left: 10px; top: 14px; bottom: 14px; width: 5px;
+    border-radius: 3px; background: var(--stripe); transition: top 0.35s var(--spring), bottom 0.35s var(--spring);
+  }
+  .tile:hover { background: var(--tonal); border-radius: min(var(--r-pill), 34px); }
+  .tile:hover::before { top: 10px; bottom: 10px; }
+  .sk-head { width: 240px; height: 30px; margin-bottom: 14px; }
+  .sk-tile { height: 68px; border-radius: min(var(--r-item), 18px); }
   .muted { color: var(--text-2); font-size: 16px; padding: 30px 0; }
   .sk-top { display: grid; grid-template-columns: 1fr 1.4fr; gap: 28px; }
   .top { display: grid; grid-template-columns: minmax(300px, 1fr) minmax(0, 1.5fr); gap: 28px; margin: 6px 0 44px; }
@@ -121,7 +190,7 @@
   .tart { width: 132px; border-radius: var(--r-lg); }
   .tart.round { border-radius: 50%; }
   .tlabel { margin-top: 22px; font-size: 14px; font-weight: 700; color: var(--accent-text); }
-  .ttitle { font-weight: 750; letter-spacing: -0.02em; line-height: 1.08; margin-top: 4px; }
+  .ttitle { font-weight: 750; letter-spacing: -0.004em; line-height: 1.08; margin-top: 4px; }
   .tsub { color: var(--text-2); margin-top: 8px; font-size: 14px; }
   .tplay {
     position: absolute; right: 22px; bottom: 22px; width: 60px; height: 60px; border-radius: min(var(--r-item), 20px);
@@ -141,6 +210,5 @@
     .topcard { padding: 20px; }
     .tart { width: 104px; }
     .tplay { width: 52px; height: 52px; right: 18px; bottom: 18px; }
-    .prompt p { font-size: 15px; }
   }
 </style>

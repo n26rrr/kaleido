@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import type { Track } from '../src/lib/innertube/models';
 import { parseSearch } from '../src/lib/innertube/parse';
 import { topResultAction } from '../src/lib/topresult';
-import { matchScore, playCount, rankSearch } from '../src/lib/searchrank';
+import { artistToAsk, isSongOf, matchScore, otherTake, playCount, rankSearch, songHints } from '../src/lib/searchrank';
 import { arrange, fold } from '../src/lib/tracklist';
 import { carryOver, pickVideo } from '../src/lib/video';
 
@@ -46,7 +46,8 @@ describe('search ranking', () => {
   it('scores how exactly a song is what was typed', () => {
     expect(matchScore('hello oasis', hello)).toBe(3);
     expect(matchScore('hello', hello)).toBe(2);
-    expect(matchScore('hello oasis', song('g', 'Hello', 'Grupo Oasis'))).toBe(1);
+    expect(matchScore('hello oasis', song('g', 'Hello', 'Grupo Oasis'))).toBe(1.5);
+    expect(matchScore('running up that hill', song('k', 'Running Up That Hill (A Deal With God)', 'Kate Bush'))).toBe(2);
     expect(matchScore('hello oasis', song('x', 'Hello Again', 'Oasis'))).toBe(1);
     expect(matchScore('hello oasis', live)).toBe(0);
   });
@@ -79,6 +80,74 @@ describe('search ranking', () => {
     expect(rankSearch('hello', results(lionel, []), [hello]).top?.track?.videoId).toBe('lionel');
     const artist = { ...results(undefined, []), top: { kind: 'artist' as const, title: 'Africa', subtitle: '', thumb: '', tracks: [] } };
     expect(rankSearch('africa', artist, [song('t', 'Africa', 'Toto')]).top?.kind).toBe('artist');
+  });
+  const video = (id: string, title: string, artist: string, official = false) => track(id, title, artist, { isVideo: true, official });
+  const onTop = (v: Track, songs: Track[] = []) => ({ ...results(v, songs), top: { kind: 'video' as const, title: v.title, subtitle: '', thumb: '', tracks: [], track: v } });
+  const jkw = song('jkw', 'Just Keep Watching', 'Tate McRae', '208m plays');
+  it('puts the song before its video, official or not', () => {
+    for (const v of [video('fan', 'Tate McRae - Just Keep Watching (From F1® The Movie)', 'LatinHype'), video('fan2', 'Just Keep Watching', 'LatinHype'), video('omv', 'Just Keep Watching', 'Tate McRae', true)]) {
+      const r = rankSearch('just keep watching', onTop(v), [jkw]);
+      expect(r.top?.track?.videoId).toBe('jkw');
+      expect(r.top?.kind).toBe('song');
+      expect(ids(r.videos)).toBe(v.videoId);
+    }
+  });
+  it('finds the song of the video when it was typed differently', () => {
+    const r = rankSearch('tate mcray keep watchin', onTop(video('fan', 'Tate McRae - Just Keep Watching (Lyrics)', 'LatinHype')), [song('no', 'Just Keep Lit', 'ABESH'), song('jkw', 'Just Keep Watching', 'Tate McRae')]);
+    expect(r.top?.track?.videoId).toBe('jkw');
+    expect(isSongOf(jkw, video('x', 'Just Keep Watching (cover)', 'Someone'))).toBe(false);
+  });
+  it('leaves the video on top when a video was asked for', () => {
+    const v = video('omv', 'Just Keep Watching', 'Tate McRae', true);
+    expect(rankSearch('just keep watching official video', onTop(v), [jkw]).top?.track?.videoId).toBe('omv');
+  });
+  it('prefers the song itself to covers and other takes', () => {
+    const metal = song('metal', 'Running Up That Hill (Metal Version)', 'Little V.', '1.7m plays');
+    const kate = song('kate', 'Running Up That Hill (A Deal With God)', 'Kate Bush', '975m plays');
+    const karaoke = song('kar', 'Running Up That Hill', 'ZZang KARAOKE', '2m plays');
+    const r = rankSearch('running up that hill', results(metal, [karaoke]), [kate]);
+    expect(r.top?.track?.videoId).toBe('kate');
+    expect(ids(r.songs)).toBe('metalkar');
+    expect(rankSearch('running up that hill metal version', results(metal, []), [kate]).top?.track?.videoId).toBe('metal');
+    expect(otherTake('live forever', song('o', 'Live Forever', 'Oasis'))).toBe(false);
+    expect(otherTake('creep', song('l', 'Creep - Live at Reading', 'Radiohead'))).toBe(true);
+  });
+  it('prefers a hit to an unknown artist of the same name, not to a real one', () => {
+    const hit = song('hit', 'Enemy (From the series Arcane)', 'Imagine Dragons', '1.7bn plays');
+    const artist = (title: string, subtitle: string) => ({ ...results(undefined, []), top: { kind: 'artist' as const, title, subtitle, thumb: '', tracks: [] } });
+    expect(rankSearch('enemy', artist('The Enemy', '1.16k subscribers'), [hit]).top?.kind).toBe('song');
+    expect(rankSearch('enemy', artist('The Enemy', '90m monthly audience'), [hit]).top?.kind).toBe('artist');
+  });
+  it('prefers a hit to the album it is on', () => {
+    const album = { ...results(undefined, []), top: { kind: 'album' as const, title: 'Stick Season', subtitle: 'Noah Kahan', thumb: '', tracks: [] } };
+    expect(rankSearch('stick season', album, [song('s', 'Stick Season', 'Noah Kahan', '275m plays')]).top?.kind).toBe('song');
+    expect(rankSearch('stick season', album, [song('s', 'Stick Season', 'Someone', '275k plays')]).top?.kind).toBe('album');
+  });
+  it('keeps to the live or karaoke version that was typed', () => {
+    const v = video('sing', 'The Killers - Mr. Brightside (Karaoke Version)', 'Sing King');
+    const studio = song('st', 'Mr. Brightside', 'The Killers', '1bn plays');
+    expect(rankSearch('mr brightside karaoke', onTop(v), [studio]).top?.track?.videoId).toBe('sing');
+    expect(rankSearch('mr brightside karaoke', onTop(v), [studio, song('k', 'Mr. Brightside (Karaoke Version)', 'Voice Versa', '184k plays')]).top?.track?.videoId).toBe('k');
+  });
+  it('asks the artist when every search leaves the song out', () => {
+    const ed = { kind: 'artist' as const, title: 'Ed Sheeran', subtitle: '216m monthly audience', thumb: '', browseId: 'UCed' };
+    const found = { ...onTop(video('fan', 'Ed Sheeran - Shape of You', 'LatinHype')), artists: [ed] };
+    const cover = song('cov', 'Shape of You', 'ItsAMoney', '6.1m plays');
+    const own = song('own', 'Shape of You', 'Ed Sheeran', '9.6bn plays');
+    expect(artistToAsk('shape of you', found, [cover])?.browseId).toBe('UCed');
+    expect(artistToAsk('shape of you', found, [cover, own])).toBeUndefined();
+    expect(artistToAsk('ed sheeran', found, [])).toBeUndefined();
+    expect(rankSearch('shape of you', found, [cover]).top?.track?.videoId).toBe('fan');
+    expect(rankSearch('shape of you', found, [cover, own]).top?.track?.videoId).toBe('own');
+  });
+  it('puts the artist on top when nothing is, rather than an unknown song', () => {
+    const heart = { ...results(undefined, []), artists: [{ kind: 'artist' as const, title: 'Heart', subtitle: '15m monthly audience', thumb: '', browseId: 'UCh' }] };
+    expect(rankSearch('heart', heart, [song('b', 'heart', 'brakence', '128k plays')]).top?.kind).toBe('artist');
+  });
+  it('asks for the song by name when only videos know it', () => {
+    const found = { ...onTop(video('kes', 'Hello', 'Kes', true)), videos: [{ ...video('a', 'Adele - Hello (Lyrics)', 'Fan'), plays: '2m views' }, video('b', 'Something else', 'Fan'), video('c', 'HELLO! - a podcast', '6 Jun')] };
+    expect(songHints('hello', found, [])).toEqual(['Kes Hello', 'Adele - Hello']);
+    expect(songHints('hello', found, [song('ad', 'Hello', 'Adele', '2bn plays')])).toEqual([]);
   });
   it('keeps everything when nothing matches better', () => {
     const r = rankSearch('zzz', results(live, [hello, hello]), []);

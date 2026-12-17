@@ -78,6 +78,8 @@ class Player {
   /** Where the music itself is, also while an ad plays. */
   private place = 0;
   private loaded: Track | null = null;
+  /** The recording being played: the song itself, or its music video, which runs differently. */
+  sounding = $state.raw<Track | null>(null);
   private starting = false;
   /** The engine doesn't have our song: its page was reloaded, or Kaleido just started. */
   private lost = false;
@@ -302,6 +304,7 @@ class Player {
     if (!t) return;
     const seq = ++this.loadSeq;
     this.loadedId = '';
+    this.sounding = null;
     this.lost = false;
     this.listened = 0;
     this.time = this.place = at;
@@ -334,7 +337,7 @@ class Player {
   /** Tell the engine what to play, from `at` seconds in. */
   private async start(target: Track, at = 0) {
     this.loadedId = target.videoId;
-    this.loaded = target;
+    this.loaded = this.sounding = target;
     this.resumeWithNext = false;
     this.lost = false;
     this.starting = true;

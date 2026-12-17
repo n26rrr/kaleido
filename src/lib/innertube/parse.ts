@@ -2,8 +2,9 @@
 // function is tested against captured fixtures in tests/. When YouTube Music changes
 // its response shapes, this is the only file that should need editing.
 /* eslint-disable @typescript-eslint/no-explicit-any */
+import { tidyLines, type LyricLine, type Lyrics } from '../lyrics';
 import type {
-  Account, ArtistPage, Card, CardKind, Collection, HomeFeed, PlainLyrics, PlaylistChoice, QueueResult, Ref, SearchResults, Shelf, Track,
+  Account, ArtistPage, Card, CardKind, Collection, HomeFeed, Mood, MoodPage, PlainLyrics, PlaylistChoice, QueueResult, Ref, SearchResults, Shelf, Suggestions, Track,
 } from './models';
 
 // ---------------------------------------------------------------- helpers
@@ -309,6 +310,55 @@ export function parseSearch(j: any): SearchResults {
   return out;
 }
 
+export function parseSuggestions(j: any): Suggestions {
+  const out: Suggestions = { queries: [], items: [] };
+  for (const s of j?.contents ?? []) {
+    for (const it of s.searchSuggestionsSectionRenderer?.contents ?? []) {
+      const q = it.searchSuggestionRenderer ?? it.historySuggestionRenderer;
+      if (q) {
+        const runs: any[] = q.suggestion?.runs ?? [];
+        const query: string = q.navigationEndpoint?.searchEndpoint?.query ?? runs.map((r) => r.text).join('');
+        const typed = runs.filter((r) => r.bold).map((r) => r.text).join('');
+        if (query) out.queries.push({ query, typed, rest: runs.filter((r) => !r.bold).map((r) => r.text).join('') });
+        continue;
+      }
+      const r = it.musicResponsiveListItemRenderer;
+      if (!r) continue;
+      const { track, card } = parseListItem(r);
+      if (card) out.items.push(card);
+      else if (track) {
+        const by = [track.isVideo ? 'Video' : 'Song', track.artists.map((a) => a.name).join(', ')].filter(Boolean).join(' • ');
+        out.items.push({ kind: track.isVideo ? 'video' : 'song', title: track.title, subtitle: by, thumb: track.thumb, track });
+      }
+    }
+  }
+  return out;
+}
+
+/** The Moods and genres page: groups of tiles. */
+export function parseMoods(j: any): { title: string; moods: Mood[] }[] {
+  const sections: any[] = j?.contents?.singleColumnBrowseResultsRenderer?.tabs?.[0]?.tabRenderer?.content?.sectionListRenderer?.contents ?? [];
+  return sections
+    .map((s) => s.gridRenderer)
+    .filter(Boolean)
+    .map((g) => ({
+      title: text(g.header?.gridHeaderRenderer?.title),
+      moods: (g.items ?? [])
+        .map((i: any) => i.musicNavigationButtonRenderer)
+        .filter((b: any) => b?.clickCommand?.browseEndpoint?.params)
+        .map((b: any): Mood => ({
+          title: text(b.buttonText),
+          color: '#' + ((b.solid?.leftStripeColor ?? 0) & 0xffffff).toString(16).padStart(6, '0'),
+          params: b.clickCommand.browseEndpoint.params,
+        })),
+    }))
+    .filter((g) => g.title && g.moods.length);
+}
+
+export function parseMood(j: any): MoodPage {
+  return { title: text(j?.header?.musicHeaderRenderer?.title), shelves: parseShelves(firstTabSections(j)) };
+}
+
 export function parseCollection(j: any, id: string): Collection {
   const kind: Collection['kind'] = id.startsWith('MPRE') ? 'album' : 'playlist';
   const two = j?.contents?.twoColumnBrowseResultsRenderer;
@@ -378,6 +428,7 @@ export function parseArtist(j: any, id: string): ArtistPage {
     description: text(h.description),
     audience: text(h.monthlyListenerCount) || text(h.subscriptionButton?.subscribeButtonRenderer?.subscriberCountText),
     topSongs,
+    songsId: sections.map((s: any) => s.musicShelfRenderer?.bottomEndpoint?.browseEndpoint?.browseId).find(Boolean),
     shelves,
     radio: radioEp || playEp ? { videoId: playEp?.videoId, playlistId: radioEp?.playlistId ?? playEp?.playlistId } : undefined,
   };
@@ -434,6 +485,21 @@ export function parseLyrics(j: any): PlainLyrics | undefined {
   const d = j?.contents?.sectionListRenderer?.contents?.[0]?.musicDescriptionShelfRenderer;
   const t = text(d?.description);
   return t ? { text: t, source: text(d?.footer) } : undefined;
+}
+
+/** YouTube's timed lyrics. It marks the breaks between lines with a ♪. */
+export function parseTimedLyrics(d: any): Lyrics | null {
+  const lines: LyricLine[] = [];
+  for (const l of d?.timedLyricsData ?? []) {
+    const t = Number(l?.cueRange?.startTimeMilliseconds) / 1000;
+    const end = Number(l?.cueRange?.endTimeMilliseconds) / 1000;
+    if (!Number.isFinite(t)) continue;
+    const words = String(l.lyricLine ?? '').replace(/^[♪♫\s]+$/, '').trim();
+    lines.push(words && end > t ? { t, end, text: words } : { t, text: words });
+  }
+  // Without any times they're no better than the plain ones.
+  if (!lines.some((l) => l.text && l.t > 0)) return null;
+  return { synced: tidyLines(lines), source: String(d.sourceMessage ?? '').replace(/^Source:\s*/, '') || 'YouTube Music' };
 }
 
 /** Library browse pages (grids or lists) → cards. */

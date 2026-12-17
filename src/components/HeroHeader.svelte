@@ -1,6 +1,7 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
   import Artwork from './Artwork.svelte';
+  import Stretch from './Stretch.svelte';
 
   /** Big page header: artwork and title in one tonal container. */
   let {
@@ -21,7 +22,7 @@
   </div>
   <div class="text">
     <div class="label">{label}</div>
-    <h1 class={size}>{title}</h1>
+    <h1 class={size}>{#if title.trim() && title.length <= 16}<Stretch text={title} />{:else}{title}{/if}</h1>
     {#if meta}<div class="meta">{@render meta()}</div>{/if}
     {#if children}<div class="actions">{@render children()}</div>{/if}
   </div>
@@ -55,7 +56,7 @@
     font-weight: 750;
     line-height: 1.02;
     margin: 8px 0 14px;
-    letter-spacing: -0.025em;
+    letter-spacing: -0.004em;
     text-wrap: balance;
   }
   /* Sized from the page width (container "page" = <main>), so titles fit any window. */

@@ -1,6 +1,8 @@
 <script lang="ts">
   import { onDestroy } from 'svelte';
   import Shelf from '../components/Shelf.svelte';
+  import Stretch from '../components/Stretch.svelte';
+  import Surprise from '../components/Surprise.svelte';
   import { engine } from '../lib/engine.svelte';
   import { api } from '../lib/innertube/api';
   import type { Shelf as ShelfT } from '../lib/innertube/models';
@@ -58,8 +60,11 @@
 
 <div class="home">
   <section class="hello rise">
-    <h1><span class="tone">{greeting()}</span></h1>
+    <div class="words">
+    <h1><span class="tone"><Stretch text={greeting()} /></span></h1>
     <p>{engine.loggedIn ? 'Fresh picks, made from what you love.' : 'Dive in: trending sounds, moods and classics.'}</p>
+    </div>
+    <Surprise {shelves} />
   </section>
 
   {#if loading}
@@ -84,8 +89,8 @@
 </div>
 
 <style>
-  .hello { padding: clamp(6px, 2cqi, 18px) 0 clamp(24px, 4.5cqi, 40px); }
-  h1 { font-size: clamp(36px, 7cqi, 76px); font-weight: 750; letter-spacing: -0.03em; line-height: 1; }
+  .hello { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 18px 24px; min-height: 232px; padding: clamp(6px, 2cqi, 18px) 0 clamp(24px, 4.5cqi, 40px); }
+  h1 { font-size: clamp(36px, 7cqi, 76px); font-weight: 750; letter-spacing: -0.004em; line-height: 1; }
   p { color: var(--text-2); font-size: clamp(15px, 2.2cqi, 18px); margin: 14px 0 0; }
   .sk-shelf { margin-bottom: 44px; }
   .sk-title { width: 260px; height: 30px; margin-bottom: 18px; }

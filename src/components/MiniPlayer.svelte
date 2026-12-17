@@ -1,10 +1,12 @@
 <script lang="ts">
   import { getCurrentWindow } from '@tauri-apps/api/window';
   import { Heart, Maximize2, MicVocal } from '@lucide/svelte';
-  import { onDestroy } from 'svelte';
+  import { onDestroy, untrack } from 'svelte';
   import { fade, fly } from 'svelte/transition';
   import { isLiked, toggleLike } from '../lib/likes.svelte';
-  import { activeIndex, splitLyric, wordFill, type LyricLine } from '../lib/lyrics';
+  import { breakProgress, singingAt, singingTimes, splitLyric, wordFill, type LyricLine } from '../lib/lyrics';
+  import { listenFor, lyricTime } from '../lib/lyricshift.svelte';
+  import BreakBar from './BreakBar.svelte';
   import { closeMini, skipFromMini, toggleMiniLyrics } from '../lib/mini.svelte';
   import { player } from '../lib/player/player.svelte';
   import { settings } from '../lib/settings.svelte';
@@ -20,30 +22,37 @@
   let status = $state<'loading' | 'ok' | 'none'>('loading');
   let active = $state(-1);
   let progress = $state(0);
+  let pause = $state(0);
+
+  const times = $derived(singingTimes(lines ?? []));
+  // The music video has its own lyrics: the words come at other times.
+  const soundingId = $derived((player.sounding ?? player.current)?.videoId);
 
   $effect(() => {
-    if (!t || !settings.miniLyrics) return;
-    const id = t.videoId;
+    const id = soundingId;
+    const song = untrack(() => player.current);
+    const now = untrack(() => player.sounding ?? player.current);
+    if (!id || !song || !now || !settings.miniLyrics) return;
     lines = null;
     active = -1;
     status = 'loading';
-    void trackLyrics(t).then((l) => {
-      if (player.current?.videoId !== id) return;
+    void trackLyrics(now, song).then((l) => {
+      if (soundingId !== id) return;
       lines = l?.synced?.length ? l.synced : null;
       status = lines ? 'ok' : 'none';
     });
   });
 
+  // While these lyrics are up, listen for the singing to line them up.
+  $effect(() => listenFor(soundingId, lines ?? []));
+
   let raf = 0;
   const tick = () => {
     raf = requestAnimationFrame(tick);
     if (!lines || !settings.miniLyrics) return;
-    const pos = player.position() + 0.2; // slight lead feels in sync
-    active = activeIndex(lines, pos);
-    if (active < 0) return;
-    const start = lines[active].t;
-    const span = Math.min(8, Math.max(0.5, ((lines[active + 1]?.t ?? start + 5) - start) * 0.92));
-    progress = Math.min(1, (pos - start) / span);
+    const t = lyricTime();
+    ({ active, progress } = singingAt(lines, times, t));
+    pause = active < 0 || !lines[active].text ? breakProgress(lines, active, t) : 0;
   };
   raf = requestAnimationFrame(tick);
   onDestroy(() => cancelAnimationFrame(raf));
@@ -81,7 +90,7 @@
           <p in:fly={{ y: 10, duration: 260 }}>{#each words as w}<span class="w" style:--p={settings.lyricsKaraoke ? wordFill(w, progress, parts.total) : 1}>{w.text}</span>{' '}{/each}</p>
         {/key}
       {:else if status === 'ok'}
-        <p class="quiet dots" in:fade={{ duration: 200 }}>• • •</p>
+        <div class="pausebar" in:fade={{ duration: 200 }}><BreakBar p={pause} width="72px" /></div>
       {/if}
     </div>
   {/if}
@@ -114,11 +123,12 @@
     border-radius: min(18px, var(--r-item)); background: var(--tonal-low);
   }
   .lyric p {
-    font-size: 16px; font-weight: 700; line-height: 1.3; letter-spacing: -0.01em;
+    font-size: 16px; font-weight: 700; line-height: 1.3; letter-spacing: 0;
     display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden;
   }
   .lyric .quiet { font-size: 14px; font-weight: 500; letter-spacing: 0; color: var(--text-3); }
-  .lyric .dots { letter-spacing: 0.3em; }
+  .pausebar { color: var(--text); }
+  .pausebar :global(.bar) { background: rgb(var(--tint) / 0.1); }
   .w {
     color: transparent;
     background: linear-gradient(90deg, var(--text) calc(var(--p) * 115% - 15%), var(--text-3) calc(var(--p) * 115%));

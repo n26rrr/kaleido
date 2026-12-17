@@ -11,8 +11,8 @@
   --backdrop: none;
 
   /* One typeface everywhere. The two names are kept for user.css. */
-  --font-ui: 'Google Sans Flex Variable', 'Segoe UI Variable Text', 'Segoe UI', sans-serif;
-  --font-display: var(--font-ui);
+  --font-ui: 'Mona Text', 'Segoe UI Variable Text', 'Segoe UI', sans-serif;
+  --font-display: 'Mona Display', 'Segoe UI Variable Text', 'Segoe UI', sans-serif;
 
   --r-sm: 10px;
   --r-md: 18px;
@@ -82,3 +82,6 @@
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
 }
+/* Words hop and letters stretch; not when animations are off. */
+:root[data-motion='off'] .w { translate: none !important; }
+@media (prefers-reduced-motion: reduce) { .w { translate: none !important; } }

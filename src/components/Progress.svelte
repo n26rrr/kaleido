@@ -57,7 +57,7 @@
   .under > :global(.slider) { grid-column: 1 / -1; grid-row: 1; }
   .under .t { min-width: 0; text-align: left; font-size: 13px; }
   .under .t:last-child { text-align: right; }
-  .t { font-size: 12px; font-weight: 500; color: var(--text-2); font-variant-numeric: tabular-nums; min-width: 40px; text-align: center; }
+  .t { font-size: 12px; font-weight: 500; color: var(--text-2); font-variant-numeric: normal; min-width: 40px; text-align: center; }
   .badge {
     min-width: 40px; text-align: center; font-size: 12px; font-weight: 700;
     padding: 2px 0; border-radius: min(8px, var(--r-item)); background: #ffc533; color: #1a1400;

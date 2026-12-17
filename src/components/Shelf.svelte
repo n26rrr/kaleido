@@ -1,6 +1,7 @@
 <script lang="ts">
   import { ChevronLeft, ChevronRight } from '@lucide/svelte';
   import type { Shelf } from '../lib/innertube/models';
+  import { calmCaps } from '../lib/util';
   import Card from './Card.svelte';
   import TrackGrid from './TrackGrid.svelte';
 
@@ -13,8 +14,8 @@
 <section class="shelf rise" style:animation-delay="{Math.min(index, 8) * 70}ms">
   <header>
     <div>
-      {#if shelf.strapline}<div class="strap">{shelf.strapline}</div>{/if}
-      <h2>{shelf.title}</h2>
+      {#if shelf.strapline}<div class="strap">{calmCaps(shelf.strapline)}</div>{/if}
+      <h2>{calmCaps(shelf.title)}</h2>
     </div>
     {#if !tracksOnly && shelf.cards.length > 4}
       <div class="arrows">

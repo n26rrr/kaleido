@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Stretch from '../components/Stretch.svelte';
   import { getVersion } from '@tauri-apps/api/app';
   import { nameFromNotes, RELEASE_NAME } from '../lib/release';
   import { invoke } from '@tauri-apps/api/core';
@@ -100,7 +101,7 @@
 {/snippet}
 
 <div class="settings rise">
-  <h1>Settings</h1>
+  <h1><Stretch text="Settings" /></h1>
 
   <section>
     <h2>Account</h2>
@@ -255,9 +256,10 @@
       {@render row('Guide', 'A quick look at where everything is.', tourCtl)}
       {#snippet cssCtl()}<button class="btn btn-ghost" onclick={() => open('user-css')}>Edit user.css</button>{/snippet}
       {@render row('Custom styles', 'Go beyond the themes with your own CSS. Reload it from the tray menu.', cssCtl)}
+      {#snippet communityCtl()}<button class="btn btn-ghost" onclick={() => open('discord')}>Join the Discord <ExternalLink size={15} /></button>{/snippet}
+      {@render row('Community', 'Report a problem, ask for help or share an idea.', communityCtl)}
       {#snippet linksCtl()}
         <button class="btn btn-ghost" onclick={() => open('changelog')}>What's new</button>
-        <button class="btn btn-ghost" onclick={() => open('issues')}>Report a problem</button>
         <button class="btn btn-ghost" onclick={() => open('github')}>GitHub</button>
       {/snippet}
       {@render row('Links', '', linksCtl)}
@@ -268,7 +270,7 @@
 
 <style>
   .settings { max-width: 980px; padding-top: 4px; }
-  h1 { font-size: clamp(34px, 6cqi, 60px); font-weight: 750; letter-spacing: -0.03em; margin-bottom: 26px; }
+  h1 { font-size: clamp(34px, 6cqi, 60px); font-weight: 750; letter-spacing: -0.004em; margin-bottom: 26px; }
   section { margin-bottom: 36px; }
   h2 { font-size: 21px; font-weight: 750; margin-bottom: 12px; }
   .panel { border-radius: var(--r-lg); background: var(--surface); }
@@ -303,7 +305,7 @@
   }
   .theme:hover .tile { transform: translateY(-3px); }
   [aria-checked='true'] .tile { outline: 3px solid var(--accent); outline-offset: 3px; }
-  .aa { position: absolute; left: 14px; top: 10px; font-size: 34px; font-weight: 700; line-height: 1.1; letter-spacing: -0.03em; }
+  .aa { position: absolute; left: 14px; top: 10px; font-size: 34px; font-weight: 700; line-height: 1.1; letter-spacing: -0.004em; }
   .dots { position: absolute; left: 15px; bottom: 28px; display: flex; gap: 5px; }
   .dots i { width: 13px; height: 13px; border-radius: 50%; background: var(--p-1); }
   .dots i:nth-child(2) { background: var(--p-2); }

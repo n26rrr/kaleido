@@ -2,6 +2,33 @@
 
 Every big Kaleido release is named after an iconic album. The small ones are bonus tracks.
 
+## GUTS · 0.6.1 (2026-12-17)
+
+The bonus track. The lyrics had the guts but not the timing, so we sent them to rehearsals.
+
+### ✨ New stuff
+
+- **A kaleidoscope, at last.** Pick **Kaleidoscope** at the top of Now Playing and the cover's colours turn into moving stained glass, with the lyrics on top. Every new line gives it a spin. Move the mouse to look around, click for another pattern, press **F** to fill the screen.
+- **Surprise me.** Can't decide? The new button on Home rolls the dice and plays whatever it lands on.
+- **A new font with more attitude.** Mona Sans: tall, narrow and a little bigger. More of a long title fits before it gets cut off.
+- **Stretchy titles.** Run the mouse over a big heading and the letters make room for it.
+- **Little things that move.** Words lift as they're sung, artists wear wavy frames, and liking a song throws confetti. Too much? **Settings → Animations** calms it all down.
+- **Search that finishes your sentence.** Suggestions pop up as you type: searches, songs, artists, albums and playlists. Arrow keys and Enter work too. Click the empty box and your recent searches are waiting.
+- **Browse when you don't know what you want.** The Search page used to just ask. Now it shows moods and genres, so pick Chill or Rock and dig into the playlists.
+- **Lyrics that listen.** Kaleido listens for the singing and slides the lyrics into line with the exact recording you're hearing. It all happens on your PC, and nothing is recorded or sent anywhere. Still a hair off? Press **Earlier** or **Later** under the lyrics, or **[** and **]**, and Kaleido remembers it for that song.
+- **Kaleido has a Discord.** Report a problem, get help, share ideas or just hang out. You'll find it in **Settings → About**, where it takes over from the old **Report a problem** button, or [join right here](https://discord.gg/Tx5MtV7urE).
+
+### 🐛 Bugs squashed
+
+- **Search finds the real thing.** Type a song and the song itself comes first, from the artist. Not a music video, not a cover, not somebody's cousin's upload. Want the video, the live version or the karaoke one? Just type that too.
+- **Sliders that follow your mouse.** While you dragged the volume or the song, the line wandered off to the left. Now it stays right under the pointer.
+- **Headings, indoor voice.** Some of YouTube's own headings were still SHOUTING. They've been talked to.
+- **Lyrics that can keep a beat.** They were often timed for a different version of the song, so they ran early or late. Now the times come from YouTube Music first, made for the exact recording you're hearing. If it has none, Kaleido only follows along with a version of the same length.
+- **Words that wait for the singer.** The word-by-word fill used to drag a short line out until the next one began. Now it goes at the singer's pace, stops when the singing does, and no longer jumps ahead.
+- **Smoother moves.** Sung words used to bounce. Now they float up and settle.
+- **A progress bar for the quiet bits.** In an intro or an instrumental, the three dots are gone. A thin, quiet bar fills up instead, so you can see the next line coming.
+- **Music videos get their own timing.** Long intro? Dramatic pause? The lyrics in the mini player now follow the video instead of the song.
+
 ## GUTS · 0.6.0 (2026-12-13)
 
 It takes guts to change your whole look. And to remember everything. Kaleido did both.

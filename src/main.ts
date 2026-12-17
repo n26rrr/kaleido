@@ -1,4 +1,4 @@
-import '@fontsource-variable/google-sans-flex';
+import './styles/fonts.css';
 import './styles/tokens.css';
 import './styles/themes.css';
 import './styles/global.css';

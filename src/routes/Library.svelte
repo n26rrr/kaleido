@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Stretch from '../components/Stretch.svelte';
   import { Plus } from '@lucide/svelte';
   import Card from '../components/Card.svelte';
   import ListTools from '../components/ListTools.svelte';
@@ -55,7 +56,7 @@
 </script>
 
 <div class="library">
-  <h1 class="rise">Your <span class="tone">library</span></h1>
+  <h1 class="rise"><Stretch text="Your" /> <span class="tone"><Stretch text="library" /></span></h1>
 
   {#if !engine.loggedIn}
     <div class="rise"><SignInCard big /></div>
@@ -83,7 +84,7 @@
 </div>
 
 <style>
-  h1 { font-size: clamp(36px, 7cqi, 76px); font-weight: 750; letter-spacing: -0.03em; line-height: 1; padding: clamp(6px, 2cqi, 18px) 0 clamp(20px, 3.5cqi, 30px); }
+  h1 { font-size: clamp(36px, 7cqi, 76px); font-weight: 750; letter-spacing: -0.004em; line-height: 1; padding: clamp(6px, 2cqi, 18px) 0 clamp(20px, 3.5cqi, 30px); }
   .tabs { flex-wrap: wrap; }
   .tabs { display: flex; gap: 6px; margin-bottom: 30px; }
   .new { margin-left: auto; padding: 0 18px 0 14px; background: var(--tonal); color: var(--on-tonal); }

@@ -99,7 +99,7 @@
   .row:hover { background: var(--surface-hover); }
   .end { position: relative; align-self: stretch; display: flex; align-items: center; justify-content: flex-end; }
   .row.active { background: var(--tonal); }
-  .num { display: grid; place-items: center; color: var(--text-3); font-variant-numeric: tabular-nums; position: relative; height: 32px; }
+  .num { display: grid; place-items: center; color: var(--text-3); font-variant-numeric: normal; position: relative; height: 32px; }
   .num .p { position: absolute; inset: 0; display: none; place-items: center; color: var(--text); }
   .row:hover .num .n { visibility: hidden; }
   .row:hover .num .p { display: grid; }
@@ -136,7 +136,7 @@
   .row:hover .actions { opacity: 1; pointer-events: auto; }
   .compact .actions { right: 0; }
   .icon-btn.sm { width: 32px; height: 32px; }
-  .dur { color: var(--text-3); font-variant-numeric: tabular-nums; text-align: right; font-size: 13px; }
+  .dur { color: var(--text-3); font-variant-numeric: normal; text-align: right; font-size: 13px; }
   /* Narrow pages: drop the album column, tighten the row. */
   @container page (max-width: 640px) {
     .row, .row.album { grid-template-columns: 28px 46px minmax(0, 1fr) 46px; gap: 10px; padding: 7px 10px; }

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Stretch from '../components/Stretch.svelte';
   import { Trash2 } from '@lucide/svelte';
   import TrackRow from '../components/TrackRow.svelte';
   import { engine } from '../lib/engine.svelte';
@@ -37,7 +38,7 @@
 </script>
 
 <div class="history">
-  <h1 class="rise">Listening <span class="tone">history</span></h1>
+  <h1 class="rise"><Stretch text="Listening" /> <span class="tone"><Stretch text="history" /></span></h1>
 
   {#if engine.loggedIn || history.list.length}
     <div class="bar">
@@ -81,7 +82,7 @@
 </div>
 
 <style>
-  h1 { font-size: clamp(36px, 7cqi, 76px); font-weight: 750; letter-spacing: -0.03em; line-height: 1; padding: clamp(6px, 2cqi, 18px) 0 clamp(20px, 3.5cqi, 30px); }
+  h1 { font-size: clamp(36px, 7cqi, 76px); font-weight: 750; letter-spacing: -0.004em; line-height: 1; padding: clamp(6px, 2cqi, 18px) 0 clamp(20px, 3.5cqi, 30px); }
   h2 { font-size: 22px; font-weight: 750; margin: 28px 0 10px; }
   .bar { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin-bottom: 18px; }
   .clear { margin-left: auto; }

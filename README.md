@@ -30,7 +30,7 @@
 
 <img src="docs/screenshots/now-playing.png" alt="Now Playing: large album artwork beside lyrics that fill in as the song plays" width="100%" />
 
-Each line fills word by word, backing vocals sit on their own smaller line, and clicking a line jumps the song to it. The whole screen takes one solid colour from the album cover, so nothing competes with the words. Prefer to watch? Switch to **Video** and the official music video picks up right where you were.
+Each line fills word by word, backing vocals sit on their own smaller line, and clicking a line jumps the song to it. Kaleido listens for the singing and lines the words up with the recording you're hearing, and a thin bar quietly fills through the instrumentals until the next line. The whole screen takes one solid colour from the album cover, so nothing competes with the words. Prefer to watch? Switch to **Video** and the official music video picks up right where you were. Or pick **Kaleidoscope**, and the cover's colours turn into moving stained glass behind the words.
 
 ## Material 3, after dark
 
@@ -61,6 +61,7 @@ Soft purple on near-black, bright paper, a neon grid, northern lights, warm reco
 <p align="center"><img src="docs/screenshots/mini.png" alt="The mini player: cover, song, the line being sung, progress and controls on a small card" width="400" /><br /><b>A mini player</b><br />A small card that stays on top of your other apps. <b>Ctrl+M</b> switches to it and back.</p>
 
 - **Your YouTube Music.** Your recommendations, library, playlists, albums, artists and Liked songs.
+- **Search that gets it.** Suggestions as you type, and the official song first, not a music video or a cover. Not sure what you want? Browse moods and genres.
 - **Playlists, start to finish.** Create and delete them, add and remove songs, sort by title, artist, album or length, and search inside any of them.
 - **Google Cast.** Send the music to a speaker or TV on your Wi-Fi and use Kaleido as the remote. On some speakers, YouTube may ask for Premium.
 - **Discord status.** Show your friends what you're playing. It's off until you switch it on in **Settings**.
@@ -97,6 +98,7 @@ To uninstall, go to **Windows Settings → Apps → Installed apps**.
 | Ctrl+M | Mini player and back |
 | Ctrl+, | Settings |
 | L | Now Playing and lyrics |
+| [ / ] | Lyrics earlier / later for this song |
 | F | Full-screen video (in Now Playing) |
 | Q | Queue |
 | Esc | Close the panel |
@@ -112,7 +114,9 @@ routes / components / player queue                    music.youtube.com, your se
   listen('engine://reply')  ◀──────────── emit ──────── InnerTube results (browse/search/next)
   listen('engine://state')  ◀──────────── emit ──────── time, playing, ad, ended (4×/s)
   listen('ui://command')    ◀── tray / media keys / Windows media controls
-Lyrics: LRCLIB (time-synced), falling back to YouTube Music's own lyrics.
+Lyrics: YouTube Music's timed lyrics, made for that recording, then LRCLIB's for a version of
+the same length, then the words alone. While they're on screen, the engine page measures
+how loud the voice is and src/lib/voicesync.ts slides the lines to where the singing starts.
 ```
 
 Playback, your account, recommendations and library all come from the official YouTube Music site, running hidden as you. Kaleido draws its own interface from the same data that site loads. Nothing is downloaded or ripped. Music videos are YouTube's own player, placed inside Kaleido's window.
@@ -143,11 +147,11 @@ Test builds have a bright purple icon and keep their own sign-in and settings, s
 
 If the build fails with `LNK1104` (the path is too long), point Cargo at a short folder: `$env:CARGO_TARGET_DIR = "$env:USERPROFILE\.kaleido-target"`.
 
-**Releasing:** pick a name (`codename` in `package.json`; each release is named after an iconic album, so far Late Registration, Graduation and GUTS; small fixes keep the current one), give a new album an easter egg to match (see `GutsRings.svelte`, shown in Settings), bump the version in `package.json`, `src-tauri/Cargo.toml` and `src-tauri/tauri.conf.json`, add a `CHANGELOG.md` entry (it becomes the release notes), then push a tag such as `v0.6.0`. [The release workflow](.github/workflows/release.yml) builds the installer, signs it for the updater, and publishes the release with `latest.json`.
+**Releasing:** pick a name (`codename` in `package.json`; each release is named after an iconic album, so far Late Registration, Graduation and GUTS; small fixes keep the current one), give a new album an easter egg to match (see `GutsRings.svelte`, shown in Settings), bump the version in `package.json`, `src-tauri/Cargo.toml` and `src-tauri/tauri.conf.json`, add a `CHANGELOG.md` entry (it becomes the release notes), then push a tag such as `v0.6.0`. [The release workflow](.github/workflows/release.yml) builds the installer, signs it for the updater, and publishes the release with `latest.json`. With a `DISCORD_WEBHOOK` secret it also posts the notes to Discord.
 
 | Path | What |
 |---|---|
-| `src/routes/` | Home, Search, Library, CollectionView (album or playlist), ArtistView, Settings |
+| `src/routes/` | Home, Search, MoodView (a mood or genre), Library, CollectionView (album or playlist), ArtistView, Settings |
 | `src/components/` | Sidebar, TopBar, PlayerBar, NowPlaying, LyricsView, QueueDrawer, UpdateCard… |
 | `src/lib/innertube/` | `api.ts` (calls and cache) and `parse.ts` (YouTube Music JSON → clean models) |
 | `src/lib/player/` | Queue and playback store |

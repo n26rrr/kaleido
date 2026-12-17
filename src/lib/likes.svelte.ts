@@ -1,6 +1,7 @@
 // Which songs are liked. YouTube says so next to almost every song it sends, so this
 // fills itself as you browse (see onLikes in api.ts), plus your Liked songs at the start.
 import { SvelteMap } from 'svelte/reactivity';
+import { burst } from './burst';
 import { engine, onEngineReady, onLoginChange } from './engine.svelte';
 import { api, forget, LIKED_SONGS, onLikes } from './innertube/api';
 import type { Track } from './innertube/models';
@@ -27,6 +28,7 @@ export async function toggleLike(t: Track) {
   const on = !isLiked(t);
   known.set(t.videoId, on);
   fresh.set(t.videoId, Date.now());
+  if (on) burst();
   try {
     await api.like(t.videoId, on);
     forget(`col:${LIKED_SONGS}`);

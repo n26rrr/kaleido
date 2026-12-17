@@ -13,6 +13,7 @@ export type Route =
   | { name: 'collection'; id: string; seed?: Card }
   | { name: 'artist'; id: string; seed?: Card }
   | { name: 'history'; from?: 'here' | 'youtube' }
+  | { name: 'mood'; params: string; title: string }
   | { name: 'settings' };
 
 class Nav {

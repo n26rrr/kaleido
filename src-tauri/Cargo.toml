@@ -1,6 +1,6 @@
 [package]
 name = "kaleido"
-version = "0.6.0"
+version = "0.6.1"
 description = "A fast, good-looking YouTube Music player for Windows"
 license = "MIT"
 edition = "2021"

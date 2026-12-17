@@ -80,6 +80,8 @@ export interface ArtistPage {
   description: string;
   audience: string;
   topSongs: Track[];
+  /** The list with all their songs. */
+  songsId?: string;
   shelves: Shelf[];
   radio?: { videoId?: string; playlistId?: string };
 }
@@ -91,6 +93,27 @@ export interface SearchResults {
   albums: Card[];
   artists: Card[];
   playlists: Card[];
+}
+
+/** What YouTube offers while you type. */
+export interface Suggestions {
+  /** Searches: the typed part comes first, then the rest of the suggestion. */
+  queries: { query: string; typed: string; rest: string }[];
+  /** Artists, songs, albums and playlists that fit already. */
+  items: Card[];
+}
+
+/** A tile on the Moods and genres grid. */
+export interface Mood {
+  title: string;
+  /** The tile's stripe, as #rrggbb. */
+  color: string;
+  params: string;
+}
+
+export interface MoodPage {
+  title: string;
+  shelves: Shelf[];
 }
 
 export interface QueueResult {

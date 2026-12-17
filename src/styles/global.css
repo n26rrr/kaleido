@@ -31,7 +31,7 @@ input { font: inherit; color: inherit; }
 
 img { display: block; }
 
-h1, h2, h3 { font-family: var(--font-display); margin: 0; letter-spacing: -0.015em; }
+h1, h2, h3 { font-family: var(--font-display); margin: 0; letter-spacing: -0.004em; }
 
 /* The one coloured word in a page title. */
 .tone { color: var(--accent-text); }

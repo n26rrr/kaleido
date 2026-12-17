@@ -13,3 +13,20 @@ export function greeting(d = new Date()): string {
   if (h < 18) return 'Good afternoon';
   return 'Good evening';
 }
+
+const SMALL = new Set(['a', 'an', 'and', 'as', 'at', 'but', 'by', 'for', 'from', 'in', 'of', 'on', 'or', 'the', 'to', 'with']);
+
+/** YouTube shouts some of its headings ("SIMILAR TO"). Says them normally; short names like SZA stay. */
+export function calmCaps(s: string): string {
+  if (s !== s.toUpperCase() || s === s.toLowerCase()) return s;
+  const words = s.split(' ');
+  if (words.length === 1 && s.length <= 4) return s;
+  return words
+    .map((w, i) => {
+      const low = w.toLowerCase();
+      if (i && SMALL.has(low)) return low;
+      if (/[&0-9]/.test(w)) return w.replace(/(\d)S\b/, '$1s');
+      return low.replace(/\p{L}/u, (c) => c.toUpperCase());
+    })
+    .join(' ');
+}

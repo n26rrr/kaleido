@@ -5,6 +5,9 @@
 # Secrets (Settings -> Secrets and variables -> Actions):
 #   TAURI_SIGNING_PRIVATE_KEY           contents of the updater signing key
 #   TAURI_SIGNING_PRIVATE_KEY_PASSWORD  its password
+#   DISCORD_WEBHOOK                     optional: posts the notes to this Discord channel
+#   DISCORD_UPDATES_ROLE                optional: id of the role to ping for small releases
+#                                       (big ones ping everyone). Can be a variable too
 name: Release
 
 on:
@@ -72,3 +75,13 @@ jobs:
           releaseDraft: false
           prerelease: false
           includeUpdaterJson: true
+
+      # Last, so the download is there when people click. The release is already out by
+      # now, so a problem with Discord only shows up as a warning.
+      - name: Post the notes to Discord
+        if: github.ref_type == 'tag'
+        continue-on-error: true
+        env:
+          DISCORD_WEBHOOK: ${{ secrets.DISCORD_WEBHOOK }}
+          DISCORD_UPDATES_ROLE: ${{ vars.DISCORD_UPDATES_ROLE || secrets.DISCORD_UPDATES_ROLE }}
+        run: node tools/discord-release.mjs

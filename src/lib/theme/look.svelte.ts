@@ -2,6 +2,7 @@
 import { sized } from '../innertube/parse';
 import { player } from '../player/player.svelte';
 import { settings } from '../settings.svelte';
+import { installShapes } from '../shapes';
 import { applyAccent, extractPalette, paletteFromHex, type Palette } from './palette';
 import { themeById } from './themes';
 
@@ -14,6 +15,7 @@ function applyTheme() {
   root.dataset.theme = t.id;
   root.dataset.scheme = t.light ? 'light' : 'dark';
   root.dataset.motion = settings.motion ? 'on' : 'off';
+  installShapes(t.id === 'terminal');
 }
 applyTheme(); // before the first paint
 

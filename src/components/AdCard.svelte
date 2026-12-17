@@ -59,11 +59,11 @@
   .text { flex: 1; min-width: 0; }
   .head { display: flex; align-items: baseline; gap: 8px; white-space: nowrap; }
   .head b { font-size: 15px; font-weight: 750; color: var(--ad); }
-  .left { font-size: 13px; color: rgba(255, 255, 255, 0.75); font-variant-numeric: tabular-nums; }
+  .left { font-size: 13px; color: rgba(255, 255, 255, 0.75); font-variant-numeric: normal; }
   .next { margin-top: 1px; font-size: 13px; color: rgba(255, 255, 255, 0.75); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .wait {
     flex: 0 1 auto; max-width: 45%; overflow: hidden; text-overflow: ellipsis; padding: 8px 14px; border-radius: var(--r-pill); font-size: 13px; font-weight: 650; white-space: nowrap;
-    font-variant-numeric: tabular-nums; background: rgba(255, 255, 255, 0.1); color: rgba(255, 255, 255, 0.75);
+    font-variant-numeric: normal; background: rgba(255, 255, 255, 0.1); color: rgba(255, 255, 255, 0.75);
   }
   .wait.on { background: var(--ad); color: #1d1500; }
   .skip {

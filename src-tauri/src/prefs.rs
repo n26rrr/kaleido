@@ -54,7 +54,7 @@ pub fn open_place(app: AppHandle, place: String) -> Result<(), String> {
     let target = match place.as_str() {
         "github" => REPO.to_string(),
         "changelog" => format!("{REPO}/releases/tag/v{}", env!("CARGO_PKG_VERSION")),
-        "issues" => format!("{REPO}/issues"),
+        "discord" => "https://discord.gg/Tx5MtV7urE".to_string(),
         "google-account" => "https://myaccount.google.com/".to_string(),
         "user-css" => {
             crate::inject::edit_user_css(&app);

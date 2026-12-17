@@ -20,6 +20,7 @@
   import './lib/discord.svelte';
   import './lib/history.svelte'; // listens from the start
   import { clearCache } from './lib/innertube/api';
+  import { lyricsId, lyricsShift, shiftLabel, STEP } from './lib/lyricshift.svelte';
   import { closeMini, toggleMini } from './lib/mini.svelte';
   import { nav } from './lib/nav.svelte';
   import { player } from './lib/player/player.svelte';
@@ -34,6 +35,7 @@
   import History from './routes/History.svelte';
   import Home from './routes/Home.svelte';
   import Library from './routes/Library.svelte';
+  import MoodView from './routes/MoodView.svelte';
   import Search from './routes/Search.svelte';
   import Settings from './routes/Settings.svelte';
 
@@ -145,7 +147,8 @@
     else if (e.key === 'ArrowUp' && e.ctrlKey) player.setVolume(player.volume + 5);
     else if (e.key === 'ArrowDown' && e.ctrlKey) player.setVolume(player.volume - 5);
     else if (e.key.toLowerCase() === 'l' && player.current) ui.nowPlaying = !ui.nowPlaying;
-    else if ((e.key === 'F11' || (e.key.toLowerCase() === 'f' && !e.ctrlKey)) && ui.nowPlaying && player.picture) {
+    else if ((e.key === '[' || e.key === ']') && player.current) toast(`Lyrics for this song: ${shiftLabel(lyricsShift.nudge(lyricsId(), e.key === ']' ? STEP : -STEP))}`, 1600, 'lyrics-shift');
+    else if ((e.key === 'F11' || (e.key.toLowerCase() === 'f' && !e.ctrlKey)) && ui.nowPlaying && (player.picture || ui.kaleido)) {
       e.preventDefault();
       setFullscreen(!ui.fullscreen);
     }
@@ -178,6 +181,8 @@
               <ArtistView id={nav.route.id} seed={nav.route.seed} />
             {:else if nav.route.name === 'history'}
               <History from={nav.route.from} />
+            {:else if nav.route.name === 'mood'}
+              <MoodView params={nav.route.params} title={nav.route.title} />
             {:else if nav.route.name === 'settings'}
               <Settings />
             {/if}
@@ -205,6 +210,7 @@
           <div class="actions">
             <button class="btn btn-accent" onclick={retry}>Retry</button>
             <button class="btn btn-ghost" onclick={() => showEngineWindow()}>Show YouTube Music page</button>
+            <button class="btn btn-ghost" onclick={() => invoke('open_place', { place: 'discord' }).catch((e) => toast(String(e)))}>Ask on Discord</button>
           </div>
           <p>Check your internet connection. "Show YouTube Music page" opens the hidden playback page, in case something there needs a click. Details are logged to <code>%LOCALAPPDATA%\app.kaleido.desktop\kaleido.log</code>.</p>
         </div>
@@ -282,7 +288,7 @@
   .wheel { width: 40px; height: 40px; border-radius: 50%; border: 4px solid var(--tonal); border-top-color: var(--accent); }
   .msg { color: var(--text-2); font-weight: 500; margin-top: 10px; }
   .help { display: grid; justify-items: center; gap: 16px; max-width: 460px; text-align: center; }
-  .help .actions { display: flex; gap: 10px; }
+  .help .actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
   .help p { color: var(--text-3); font-size: 13px; line-height: 1.5; }
   .help code { font-size: 12px; color: var(--text-2); user-select: text; }
 </style>
